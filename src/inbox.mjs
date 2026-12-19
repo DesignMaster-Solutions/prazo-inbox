@@ -86,6 +86,10 @@ const SEALED = /Processo sigiloso|^Tomar ci[êe]ncia d[oae()]+ \S+ de ID/i;
 const RULING = /senten[çc]a|ac[óo]rd[ãa]o|julgo |julgamento|por unanimidade|por maioria|provimento|n[ãa]o-acolhidos|decis[ãa]o/i;
 const WORDS = { um: 1, dois: 2, três: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, quinze: 15, vinte: 20, trinta: 30, sessenta: 60 };
 
+const SOMEONE_ELSE = /(?:intim|oficie|cite)\S*\s+(?:o|a|ao|à)\s+(?:r[ée]u?\s+)?(?:inss|uni[ãa]o|fazenda|perit[oa]|minist[ée]rio|munic[íi]pio|estado|ceab)|requisitar|ao empregador/;
+const CRIMINAL = /(?:apela|recorr|agrava|embarga)\S* - minist[ée]rio p[úu]blico|a[çc][ãa]o penal|\bcriminal\b/i;
+const daysIn = (t, lead = '') => [...t.matchAll(new RegExp(`${lead}(\\d+|[a-zê]+)\\s*(?:\\([^)]*\\))?\\s*dias`, 'g'))].map((m) => WORDS[m[1]] ?? Number(m[1])).filter(Boolean);
+
 function silentReason(text) {
   if (ORDER_WORDING.test(text)) return 'the notice orders the party ("deverá a parte") but the model said nothing opens';
   if (SEALED.test(text)) return 'the content is not in the notice (sealed case or a pointer to another document): open the case file';
@@ -97,15 +101,19 @@ function silentReason(text) {
 function undatable(text, a) {
   if (text.length > MAX_TEXT) return 'the notice is longer than what the model read';
   const t = norm(text), q = norm(a.quote), at = t.indexOf(q);
+  const before = t.slice(0, at).split(/[.;:]/).pop();
   const tail = t.slice(at + q.length).split(/[.;]/)[0]; // the model may stop quoting before "antes da perícia"
-  const said = [...q.matchAll(/(\d+|[a-zê]+)\s*(?:\([^)]*\))?\s*dias/g)].map((m) => WORDS[m[1]] ?? Number(m[1]));
-  if (!said.includes(a.days)) return 'the quoted sentence does not say that number of days (hours are not days)';
-  if (/anteced[êe]ncia|dias (?:úteis |corridos )?antes/.test(q + tail)) return 'the days are counted back from an event, not forward from publication';
-  if (new Set([...text.matchAll(PRAZO_DAYS)].map((m) => m[1])).size > 1) return 'the notice sets more than one period';
+  const sentence = before + q + tail;
+  if (!daysIn(q).includes(a.days)) return 'the quoted sentence does not say that number of days (hours are not days)';
+  if (/anteced[êe]ncia|dias (?:úteis |corridos )?antes/.test(sentence)) return 'the days are counted back from an event, not forward from publication';
+  if (/dila[çc][ãa]o d[eo] prazo|prorrog/.test(sentence)) return 'an extension: the notice does not say from which day it runs';
+  if (/em caso de|ap[óo]s (?:a|o) (?:preclus|tr[âa]nsito)|na sequ[êe]ncia/.test(sentence)) return 'the period depends on an event or a choice of the party';
+  if (SOMEONE_ELSE.test(sentence)) return 'the days belong to someone else (public body, expert or employer)';
+  if (CRIMINAL.test(text)) return 'the case looks criminal: calendar days (CPP 798), to be confirmed by the lawyer';
+  if (new Set(daysIn(t, '(?:prazo (?:comum |legal |sucessivo )?de|em|por|at[ée])\\s+')).size > 1) return 'the notice sets more than one period';
   // labour notices name the addressee at the end and the roles at the top
   const to = text.match(/Intimado\(s\) \/ Citado\(s\) - (.+)$/)?.[1];
   const role = to && text.slice(0, text.indexOf(to)).match(/(RECLAMANTE|RECLAMADO)[^:]*: [^:]*$/)?.[1];
-  const sentence = t.slice(0, at).split(/[.;:]/).pop() + q;
   const plaintiff = /reclamante/.test(sentence), defendant = /reclamad[oa]/.test(sentence);
   if ((role === 'RECLAMANTE' && defendant && !plaintiff) || (role === 'RECLAMADO' && plaintiff && !defendant)) return 'the days belong to the other party';
   return null;

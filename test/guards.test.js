@@ -46,3 +46,23 @@ test('the order at the end of a long ruling reaches the model', async () => {
   assert.match(sent, /FIM DO TEXTO/);
   assert.equal(decide(n('x'.repeat(40001) + ' no prazo de 15 dias'), says(15, 'no prazo de 15 dias')).status, 'needs_lawyer');
 });
+
+// Measured on the first held-out set (labels/2026-12-16.json): 5 of the 6 dates written there were wrong.
+const notDated = (text, days, quote) => assert.equal(decide(n(text), says(days, quote)).status, 'needs_lawyer');
+test('days given to the INSS, the expert or an employer are not the addressee\'s', () => {
+  notDated('Diante do exposto, intime-se o INSS para, no prazo de 09 (nove) dias, ponderar sobre acordo.', 9, 'no prazo de 09 (nove) dias');
+  notDated('Após a preclusão desta decisão, intime-se o perito para, no prazo de 10 dias, apresentar cálculos.', 10, 'no prazo de 10 dias');
+  notDated('A parte autora fica autorizada a REQUISITAR à empresa empregadora, no prazo de 30 dias, cópia do PPP.', 30, 'no prazo de 30 dias');
+});
+test('an extension, a conditional period and a criminal case go to the lawyer', () => {
+  notDated('Fica deferido o pedido de dilação de prazo por 15 (quinze) dias.', 15, 'dilação de prazo por 15 (quinze) dias');
+  notDated('Em caso de eventual oposição ao julgamento virtual, as partes deverão se manifestar no prazo de cinco dias.', 5, 'no prazo de cinco dias');
+  notDated('Apelante(s) - MINISTÉRIO PÚBLICO - MPMG; Intimação: manifeste-se a parte no prazo de 5 dias.', 5, 'no prazo de 5 dias');
+});
+test('a second period written in words also counts as a second period', () => {
+  notDated('Manifeste-se a ré no prazo de 10 dias. Depois, manifeste-se a autora em cinco dias.', 10, 'no prazo de 10 dias');
+});
+test('a plain order to the party is still dated', () => {
+  const q = 'Intima-se a parte exequente para prestar contas, no prazo de 30 dias';
+  assert.equal(decide(n(`ATO ORDINATÓRIO ${q}, juntando aos autos nota fiscal.`), says(30, q)).status, 'due');
+});
