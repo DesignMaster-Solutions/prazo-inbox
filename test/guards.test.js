@@ -66,3 +66,10 @@ test('a plain order to the party is still dated', () => {
   const q = 'Intima-se a parte exequente para prestar contas, no prazo de 30 dias';
   assert.equal(decide(n(`ATO ORDINATÓRIO ${q}, juntando aos autos nota fiscal.`), says(30, q)).status, 'due');
 });
+
+test('left over by the third set: bank, "if an appeal is filed", and a court merely named "Cível e Criminal"', () => {
+  notDated('Encaminhe-se esta decisão ao Banco do Brasil S/A (Agência 1) para proceder, no prazo de até 10 (dez) dias, à transferência.', 10, 'no prazo de até 10 (dez) dias');
+  notDated('Na hipótese de interposição de agravo, intime-se a parte recorrida para contrarrazões no prazo de 15 (quinze) dias.', 15, 'no prazo de 15 (quinze) dias');
+  const q = 'Intimar o(a) recorrido(a) para, no prazo de 10 (dez) dias, querendo, apresentar contrarrazões';
+  assert.equal(decide(n(`4ª Vara Federal de Juizado Especial Cível e Criminal ATO ORDINATÓRIO ${q}.`), says(10, q)).status, 'due');
+});

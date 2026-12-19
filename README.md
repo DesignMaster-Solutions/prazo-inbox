@@ -30,12 +30,49 @@ an edital period, loses the client's case.
    always shows the current guard. Notice text is HTML-escaped; the page stays in `out/` (notices carry party names).
 
 ```
-npm test                                   # 19 tests, no network
+npm test                                   # 32 tests, no network
 NEBIUS_API_KEY=... node src/run.mjs TJSP 2026-12-17 20 [nvidia/nemotron-3-super-120b-a12b]
 node src/page.mjs out/TJSP-2026-12-17-<model>.json > out/inbox.html   # the lawyer's inbox, no new model call
 ```
 
-## Measured on real notices (TJSP, made available 17 Dec 2026, first 20 of the day)
+## Measured on 99 labelled notices from 9 courts
+
+One court and 20 notices were not enough to trust "0 wrong dates", so we labelled three more sets and committed the
+labels before any model read them ([labels/](labels/), 99 notices, labour, federal and state courts, 15-17 Dec 2026).
+
+| set, first run only | guards | model | wrong dates | deadlines missed ("nothing opens") | dates found |
+|---|---|---|---|---|---|
+| 17 Dec, TRT2 TRF3 TJRS, 45 notices | v3 | Qwen3-30B | 3 | **22 of 28** | 6 of 6 |
+| | | Nemotron-3-Super | 5 | **21 of 28** | 6 of 6 |
+| 16 Dec, TRT15 TJMG TRF4, 30 notices | v4 | Qwen3-30B | **5** | 0 of 20 | 1 of 1 |
+| | | Nemotron-3-Super | **5** | 0 of 20 | 1 of 1 |
+| 15 Dec, TRT3 TJPR TRF1, 24 notices that all name days | v5 | Qwen3-30B | 1 | 0 of 13 | 10 of 11 |
+| | | Nemotron-3-Super | 2 | 0 of 13 | 10 of 11 |
+
+"Missed" counts notices that needed the lawyer and were filed as "nothing opens".
+
+What each set taught:
+
+- **v3 was unsafe outside the first sample.** Judgments open an appeal period by law without naming a single day, and the
+  model read them as informative. Since v4, "nothing opens" needs proof: only distribution lists and automatic
+  payment-order notices are filed without the lawyer; everything else goes to the queue with the reason.
+- **A number of days is not a deadline.** "48 hours", "5 days *before* the exam", days given to the other party, the INSS,
+  an expert or a bank, extensions and conditional periods all became dates. Each is now a guard with a test (v4, v5).
+- v6 (current) also fixes the mistakes left by the third set, except one: Nemotron still dates a 10-day order given to a
+  bank. No set is unseen any more for v6, so the table keeps the first runs; re-scored, v6 gives 0 (Qwen) and
+  1 (Nemotron) wrong dates in 99, and 0 missed.
+
+The price is lawyer time: 7 of the 20 purely informative notices now sit in the lawyer queue. All 18 labelled due dates match an
+independent count (numpy business days with the recess and carnival). Limits: labels were made by the AI coding agent that
+builds this project and no lawyer has reviewed them yet; city holidays are not in the engine, so a date in the city of
+São Paulo that crosses 25 January comes out one day early.
+
+```
+node src/sample.mjs TRT2 2026-12-17 15          # draw and freeze a sample
+NEBIUS_API_KEY=... node src/score.mjs <model> v4 2026-12-15   # needs the frozen sample in out/ (texts are not published)
+```
+
+## First sample (TJSP, made available 17 Dec 2026, first 20 of the day)
 
 | version | dated automatically | wrong dates | sent to lawyer | refused quote | no deadline |
 |---|---|---|---|---|---|
@@ -74,10 +111,11 @@ both runs instead of reusing v1. Both runs: 16.6k-16.7k tokens for 20 notices.
 Video, 85 seconds, the inbox on the same 20 TJSP notices (party names redacted in the notice text):
 https://youtu.be/7OsZLP-lG58
 
+Recorded with v3. With the current guards the same 20 notices give 16-17 to the lawyer and 3 with no deadline.
 The first frame is the result: 0 dated, 14 to the lawyer, and the two candidate dues of a chained edital
 (2027-02-12 or 2027-03-12), neither written as the due date.
 
 ## Status
 
 19 Dec 2026: pipeline, tests, v1 measurement, v2 chained candidates, v3 text guard measured with Qwen and Nemotron,
-inbox page, demo video. Open: hand-labelled set across courts, Devpost submission via the LLC representative.
+inbox page, demo video, 99 labelled notices from 9 courts, v6 guards. Open: lawyer review of the labels, Devpost submission via the LLC representative.

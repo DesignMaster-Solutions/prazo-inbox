@@ -86,8 +86,8 @@ const SEALED = /Processo sigiloso|^Tomar ci[êe]ncia d[oae()]+ \S+ de ID/i;
 const RULING = /senten[çc]a|ac[óo]rd[ãa]o|julgo |julgamento|por unanimidade|por maioria|provimento|n[ãa]o-acolhidos|decis[ãa]o/i;
 const WORDS = { um: 1, dois: 2, três: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, quinze: 15, vinte: 20, trinta: 30, sessenta: 60 };
 
-const SOMEONE_ELSE = /(?:intim|oficie|cite)\S*\s+(?:o|a|ao|à)\s+(?:r[ée]u?\s+)?(?:inss|uni[ãa]o|fazenda|perit[oa]|minist[ée]rio|munic[íi]pio|estado|ceab)|requisitar|ao empregador/;
-const CRIMINAL = /(?:apela|recorr|agrava|embarga)\S* - minist[ée]rio p[úu]blico|a[çc][ãa]o penal|\bcriminal\b/i;
+const SOMEONE_ELSE = /(?:intim|oficie|cite)\S*\s+(?:o|a|ao|à)\s+(?:r[ée]u?\s+)?(?:inss|uni[ãa]o|fazenda|perit[oa]|minist[ée]rio|munic[íi]pio|estado|ceab)|requisitar|ao empregador|encaminhe-se|oficie-se/;
+const CRIMINAL = /(?:apela|recorr|agrava|embarga)\S* - minist[ée]rio p[úu]blico|a[çc][ãa]o penal|(?<!c[íi]vel e )\bcriminal\b/i;
 const daysIn = (t, lead = '') => [...t.matchAll(new RegExp(`${lead}(\\d+|[a-zê]+)\\s*(?:\\([^)]*\\))?\\s*dias`, 'g'))].map((m) => WORDS[m[1]] ?? Number(m[1])).filter(Boolean);
 
 function silentReason(text) {
@@ -107,7 +107,7 @@ function undatable(text, a) {
   if (!daysIn(q).includes(a.days)) return 'the quoted sentence does not say that number of days (hours are not days)';
   if (/anteced[êe]ncia|dias (?:úteis |corridos )?antes/.test(sentence)) return 'the days are counted back from an event, not forward from publication';
   if (/dila[çc][ãa]o d[eo] prazo|prorrog/.test(sentence)) return 'an extension: the notice does not say from which day it runs';
-  if (/em caso de|ap[óo]s (?:a|o) (?:preclus|tr[âa]nsito)|na sequ[êe]ncia/.test(sentence)) return 'the period depends on an event or a choice of the party';
+  if (/em caso de|na hip[óo]tese de|ap[óo]s (?:a|o) (?:preclus|tr[âa]nsito)|na sequ[êe]ncia/.test(sentence)) return 'the period depends on an event or a choice of the party';
   if (SOMEONE_ELSE.test(sentence)) return 'the days belong to someone else (public body, expert or employer)';
   if (CRIMINAL.test(text)) return 'the case looks criminal: calendar days (CPP 798), to be confirmed by the lawyer';
   if (new Set(daysIn(t, '(?:prazo (?:comum |legal |sucessivo )?de|em|por|at[ée])\\s+')).size > 1) return 'the notice sets more than one period';
