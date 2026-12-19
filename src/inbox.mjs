@@ -15,8 +15,8 @@ export const plain = (html) => html.replace(/<style[\s\S]*?<\/style>/gi, ' ').re
   .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, entity).replace(/\s+/g, ' ').trim();
 const norm = (s) => s.normalize('NFC').replace(/\s+([,.;:)])/g, '$1').replace(/\s+/g, ' ').trim().toLowerCase(); // court texts write '15 dias , que'
 
-export async function fetchNotices({ tribunal, date, oab, uf, perPage = 20 }) {
-  const q = new URLSearchParams({ itensPorPagina: String(perPage) });
+export async function fetchNotices({ tribunal, date, oab, uf, perPage = 20, page = 1 }) {
+  const q = new URLSearchParams({ itensPorPagina: String(perPage), pagina: String(page) });
   if (tribunal) q.set('siglaTribunal', tribunal);
   if (date) { q.set('dataDisponibilizacaoInicio', date); q.set('dataDisponibilizacaoFim', date); }
   if (oab) { q.set('numeroOab', oab); q.set('ufOab', uf); }
