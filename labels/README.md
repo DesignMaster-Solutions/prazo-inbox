@@ -18,3 +18,8 @@ Only ids and labels are here. The texts name real parties and stay local; each i
 
 `2026-12-16.json`: TRT15, TJMG and TRF4, 10 each, another day. Drawn and labelled **after** the v4 guards were written and
 committed together with them, before any model read it. The 17 Dec set shaped the guards; this one did not.
+
+## Third set, 24 notices that name a number of days
+
+`2026-12-15.json`: TRT3, TJPR and TRF1, 8 each, drawn only among notices that mention days, because that is where a wrong
+date can happen. Labelled after the v5 guards were committed (93ef439) and before any model read it.
