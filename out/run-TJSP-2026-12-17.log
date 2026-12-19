@@ -1,0 +1,6 @@
+20 notices, model Qwen/Qwen3-30B-A3B-Instruct-2507, 16341 tokens -> out/TJSP-2026-12-17.json
+  due: 0
+  needs_lawyer: 13
+  no_deadline: 6
+  refused_ungrounded_quote: 1
+  errors: 0

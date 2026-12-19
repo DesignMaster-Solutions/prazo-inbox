@@ -1,0 +1,56 @@
+// Read real court notices (DJEN, public CNJ API), let an open model on Nebius Token Factory
+// say whether the notice opens a deadline and quote the sentence that sets it; the date itself
+// comes only from the deterministic engine (deadline.js). A quote not found in the notice is refused.
+import { computeDeadline, STATE } from './deadline.js';
+
+const DJEN = 'https://comunicaapi.pje.jus.br/api/v1/comunicacao';
+const TF = 'https://api.tokenfactory.nebius.com/v1/chat/completions';
+
+// DJEN texts arrive with HTML entities (&aacute;, &ccedil;); a quote check against the raw text refused correct quotes.
+const MARK = { acute: '\u0301', grave: '\u0300', circ: '\u0302', tilde: '\u0303', uml: '\u0308', cedil: '\u0327' };
+const NAMED = { nbsp: ' ', amp: '&', quot: '"', lt: '<', gt: '>', apos: "'", ordm: 'º', ordf: 'ª', sect: '§', deg: '°' };
+const entity = (m, n) => n[0] === '#' ? String.fromCodePoint(n[1] === 'x' ? parseInt(n.slice(2), 16) : Number(n.slice(1)))
+  : NAMED[n] ?? (MARK[n.slice(1)] ? (n[0] + MARK[n.slice(1)]).normalize('NFC') : m);
+export const plain = (html) => html.replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ')
+  .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, entity).replace(/\s+/g, ' ').trim();
+const norm = (s) => s.normalize('NFC').replace(/\s+([,.;:)])/g, '$1').replace(/\s+/g, ' ').trim().toLowerCase(); // court texts write '15 dias , que'
+
+export async function fetchNotices({ tribunal, date, oab, uf, perPage = 20 }) {
+  const q = new URLSearchParams({ itensPorPagina: String(perPage) });
+  if (tribunal) q.set('siglaTribunal', tribunal);
+  if (date) { q.set('dataDisponibilizacaoInicio', date); q.set('dataDisponibilizacaoFim', date); }
+  if (oab) { q.set('numeroOab', oab); q.set('ufOab', uf); }
+  const r = await fetch(`${DJEN}?${q}`, { headers: { 'User-Agent': 'Mozilla/5.0 prazo-inbox' } });
+  if (!r.ok) throw new Error(`DJEN HTTP ${r.status}`);
+  const d = await r.json();
+  return d.items.map((i) => ({ id: i.id, date: i.data_disponibilizacao, court: i.siglaTribunal, organ: i.nomeOrgao,
+    kind: i.tipoComunicacao, process: i.numeroprocessocommascara || i.numero_processo, link: i.link, text: plain(i.texto || '') }));
+}
+
+const PROMPT = `You read one Brazilian court notice (intimação). Answer ONLY a JSON object:
+{"opens_deadline": true|false, "days": integer|null, "starts_after_another_period": true|false, "counting": "business"|"calendar"|null,
+ "action": "what the party must do, in English, max 12 words"|null, "quote": "exact sentence copied from the notice that sets the deadline"|null}
+Rules: days only if the notice states a number of days (words or digits). Civil/labour deadlines count business days unless the notice says "dias corridos".
+If the notice orders an action without a number of days, opens_deadline=true, days=null. If it only informs (juntada, certidão, distribuição), opens_deadline=false.
+starts_after_another_period=true when the days only start after another period ends (e.g. "que fluirá após o decurso do prazo do edital").
+The quote must be copied character by character from the notice. Never compute a date.`;
+
+export async function askModel(text, { key, model, fetchImpl = fetch }) {
+  const r = await fetchImpl(TF, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model, temperature: 0, max_tokens: 300, response_format: { type: 'json_object' },
+      messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: text.slice(0, 6000) }] }) });
+  if (!r.ok) throw new Error(`Token Factory HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const d = await r.json();
+  return { answer: JSON.parse(d.choices[0].message.content), usage: d.usage };
+}
+
+// The model proposes, this decides: an ungrounded quote or a missing number never becomes a date.
+export function decide(notice, a) {
+  const uf = (notice.process || '').match(/\.8\.26\./) ? 'SP' : (notice.process || '').match(/\.8\.19\./) ? 'RJ' : '';
+  if (!a.opens_deadline) return { status: 'no_deadline', action: null };
+  if (!a.quote || !norm(notice.text).includes(norm(a.quote))) return { status: 'refused_ungrounded_quote', quote: a.quote };
+  if (a.starts_after_another_period) return { status: 'needs_lawyer', reason: 'chained period: the days start only after another period (e.g. the edital) ends', days: a.days, action: a.action, quote: a.quote };
+  if (!Number.isInteger(a.days)) return { status: 'needs_lawyer', reason: 'action ordered without a number of days (CPC 218 §3 default 5 days applies only if the judge set none)', action: a.action, quote: a.quote };
+  const r = computeDeadline({ madeAvailable: notice.date, days: a.days, counting: a.counting === 'calendar' ? 'calendar' : 'business', uf: STATE[uf] ? uf : '' });
+  return { status: 'due', due: r.due, start: r.start, days: a.days, counting: a.counting, action: a.action, quote: a.quote, skipped: r.skipped.length };
+}

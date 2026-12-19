@@ -1,0 +1,4 @@
+out/*.json
+*.bak
+node_modules/
+.env
