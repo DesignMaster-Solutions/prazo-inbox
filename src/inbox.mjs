@@ -1,7 +1,7 @@
 // Read real court notices (DJEN, public CNJ API), let an open model on Nebius Token Factory
 // say whether the notice opens a deadline and quote the sentence that sets it; the date itself
 // comes only from the deterministic engine (deadline.js). A quote not found in the notice is refused.
-import { computeDeadline, STATE } from './deadline.js';
+import { computeDeadline, computeEditalChain, STATE } from './deadline.js';
 
 const DJEN = 'https://comunicaapi.pje.jus.br/api/v1/comunicacao';
 const TF = 'https://api.tokenfactory.nebius.com/v1/chat/completions';
@@ -44,12 +44,40 @@ export async function askModel(text, { key, model, fetchImpl = fetch }) {
   return { answer: JSON.parse(d.choices[0].message.content), usage: d.usage };
 }
 
+const EDITAL_HEAD = /edital[\s\S]{0,160}?prazo de\s+(\d+)\s*(?:\([^)]*\))?\s*dias/i;
+const PRAZO_DAYS = /prazo de\s+(\d+)\s*(?:\([^)]*\))?\s*dias/gi;
+
+export function editalDaysIn(text) {
+  const m = text.match(EDITAL_HEAD);
+  return m ? Number(m[1]) : null;
+}
+
+// Distinct day-counts named as "prazo de N dias", excluding the edital dilação itself.
+export function responseDaysIn(text, editalDays) {
+  const found = [...text.matchAll(PRAZO_DAYS)].map((m) => Number(m[1])).filter((n) => n !== editalDays);
+  const uniq = [...new Set(found)];
+  return uniq.length === 1 ? uniq[0] : null;
+}
+
+function chainedDecision(notice, a, uf) {
+  const base = { status: 'needs_lawyer', reason: 'chained period: the days start only after another period (e.g. the edital) ends',
+    days: a.days, action: a.action, quote: a.quote };
+  const edital_days = editalDaysIn(notice.text);
+  const response_days = edital_days ? responseDaysIn(notice.text, edital_days) : null;
+  if (!edital_days || !response_days) return base;
+  if (Number.isInteger(a.days) && a.days !== response_days) return base;
+  const calendar_edital = computeEditalChain({ madeAvailable: notice.date, editalDays: edital_days, responseDays: response_days, editalCounting: 'calendar', uf: STATE[uf] ? uf : '' });
+  const business_edital = computeEditalChain({ madeAvailable: notice.date, editalDays: edital_days, responseDays: response_days, editalCounting: 'business', uf: STATE[uf] ? uf : '' });
+  return { ...base, edital_days, response_days, candidates: { calendar_edital, business_edital },
+    reason: 'chained period: STJ 3rd Turma (REsp 2.205.765) counts the edital dilação in calendar days and the 4th Turma (REsp 1.933.297) in business days; both candidate dues are shown and neither is written as the due date' };
+}
+
 // The model proposes, this decides: an ungrounded quote or a missing number never becomes a date.
 export function decide(notice, a) {
   const uf = (notice.process || '').match(/\.8\.26\./) ? 'SP' : (notice.process || '').match(/\.8\.19\./) ? 'RJ' : '';
   if (!a.opens_deadline) return { status: 'no_deadline', action: null };
   if (!a.quote || !norm(notice.text).includes(norm(a.quote))) return { status: 'refused_ungrounded_quote', quote: a.quote };
-  if (a.starts_after_another_period) return { status: 'needs_lawyer', reason: 'chained period: the days start only after another period (e.g. the edital) ends', days: a.days, action: a.action, quote: a.quote };
+  if (a.starts_after_another_period) return chainedDecision(notice, a, uf);
   if (!Number.isInteger(a.days)) return { status: 'needs_lawyer', reason: 'action ordered without a number of days (CPC 218 §3 default 5 days applies only if the judge set none)', action: a.action, quote: a.quote };
   const r = computeDeadline({ madeAvailable: notice.date, days: a.days, counting: a.counting === 'calendar' ? 'calendar' : 'business', uf: STATE[uf] ? uf : '' });
   return { status: 'due', due: r.due, start: r.start, days: a.days, counting: a.counting, action: a.action, quote: a.quote, skipped: r.skipped.length };

@@ -43,6 +43,53 @@ test('HTML entities from DJEN are decoded so a correct quote is accepted', () =>
 test('chained period (after the edital) never gets a date counted from publication', () => {
   const d = decide(notice, { opens_deadline: true, days: 15, starts_after_another_period: true, quote: 'no prazo de 15 (quinze) dias' });
   assert.equal(d.status, 'needs_lawyer');
+  assert.equal(d.due, undefined);
+});
+
+const editalText = 'EDITAL DE CITAÇÃO - PRAZO DE 20 DIAS. para que, no prazo de 15 dias, que fluirá após o decurso do prazo do presente edital, apresente resposta';
+const editalAnswer = { opens_deadline: true, days: 15, starts_after_another_period: true, counting: 'business',
+  quote: 'no prazo de 15 dias, que fluirá após o decurso do prazo do presente edital' };
+
+test('chained edital with both periods in the text shows two candidate dues and never a single due', () => {
+  const n = { date: '2027-03-02', process: '1000123-45.2026.8.26.0100', text: editalText };
+  const d = decide(n, editalAnswer);
+  assert.equal(d.status, 'needs_lawyer');
+  assert.equal(d.due, undefined);
+  assert.equal(d.edital_days, 20);
+  assert.equal(d.response_days, 15);
+  assert.equal(d.candidates.calendar_edital.due, '2027-04-14');
+  assert.equal(d.candidates.business_edital.due, '2027-04-23');
+  const plain = decide({ ...n, text: notice.text }, { opens_deadline: true, days: 15, counting: 'business', quote: 'no prazo de 15 (quinze) dias' });
+  assert.equal(plain.due, '2027-03-24');
+  assert.notEqual(d.candidates.calendar_edital.due, plain.due);
+  assert.notEqual(d.candidates.business_edital.due, plain.due);
+});
+
+test('during the forensic recess a 20-day calendar edital can land on the same due as a plain 15-day count', () => {
+  const n = { date: '2026-12-17', process: '1000123-45.2026.8.26.0100', text: editalText };
+  const d = decide(n, editalAnswer);
+  const plain = decide({ ...n, text: notice.text }, { opens_deadline: true, days: 15, counting: 'business', quote: 'no prazo de 15 (quinze) dias' });
+  assert.equal(d.status, 'needs_lawyer');
+  assert.equal(d.due, undefined);
+  assert.equal(plain.due, '2027-02-12');
+  assert.equal(d.candidates.calendar_edital.due, '2027-02-12'); // recess swallows the 20 calendar days
+  assert.equal(d.candidates.business_edital.due, '2027-03-12');
+});
+
+test('chained edital without the edital length in the text stays with the lawyer and has no candidates', () => {
+  const n = { date: '2026-12-17', process: '', text: 'para que, no prazo de 15 dias, que fluirá após o decurso do prazo do presente edital, apresente resposta' };
+  const d = decide(n, { opens_deadline: true, days: 15, starts_after_another_period: true, quote: 'no prazo de 15 dias, que fluirá após o decurso do prazo do presente edital' });
+  assert.equal(d.status, 'needs_lawyer');
+  assert.equal(d.candidates, undefined);
+});
+
+test('edital with two response periods (pay in 3 or object in 15) stays with the lawyer and has no candidates', () => {
+  const n = { date: '2026-12-17', process: '1000123-45.2026.8.26.0100',
+    text: 'EDITAL DE CITAÇÃO - PRAZO DE 20 DIAS. no prazo de 03 (três) dias, efetue o pagamento. para opor embargos no prazo de 15 dias. Os prazos fluirão após o decurso do prazo do presente edital ( 20 dias ).' };
+  const d = decide(n, { opens_deadline: true, days: null, starts_after_another_period: true,
+    quote: 'Os prazos fluirão após o decurso do prazo do presente edital ( 20 dias ).' });
+  assert.equal(d.status, 'needs_lawyer');
+  assert.equal(d.candidates, undefined);
 });
 
 test('a space before punctuation in the court text does not refuse a faithful quote', () => {

@@ -10,7 +10,7 @@ for (const nt of notices) {
   try {
     const { answer, usage } = await askModel(nt.text, { key, model });
     tokens += usage?.total_tokens || 0;
-    rows.push({ id: nt.id, process: nt.process, date: nt.date, organ: nt.organ, model, answer, decision: decide(nt, answer), text: nt.text.slice(0, 1500) });
+    rows.push({ id: nt.id, process: nt.process, date: nt.date, organ: nt.organ, model, answer, decision: decide(nt, answer), text: nt.text });
   } catch (e) { rows.push({ id: nt.id, error: String(e.message) }); }
 }
 const out = `out/${tribunal}-${date}.json`;

@@ -64,3 +64,34 @@ export function computeDeadline({ madeAvailable, days, counting = 'business', uf
   if (!business && offReason(due, uf, false)) due = next(due, false); // CPP 798 §3: ends on a non-business day → next one
   return { published: iso(published), start: iso(start), due: iso(due), skipped };
 }
+
+/**
+ * Citação por edital: dilação (CPC 257 III) then the response period (CPC 231 IV).
+ * STJ 3rd Turma (REsp 2.205.765) counts the dilação in calendar days; 4th Turma (REsp 1.933.297) in business days.
+ * This returns ONE chain for the counting the caller asked; decide() asks for both and never picks.
+ * @param {{madeAvailable:string, editalDays:number, responseDays:number, editalCounting:'calendar'|'business', uf?:string}} q
+ */
+export function computeEditalChain({ madeAvailable, editalDays, responseDays, editalCounting, uf = '' }) {
+  if (!Number.isInteger(editalDays) || editalDays < 1 || editalDays > 365) throw new Error('editalDays must be an integer 1-365');
+  if (!Number.isInteger(responseDays) || responseDays < 1 || responseDays > 365) throw new Error('responseDays must be an integer 1-365');
+  if (!['business', 'calendar'].includes(editalCounting)) throw new Error('editalCounting must be business or calendar');
+  if (uf && !STATE[uf]) throw new Error(`state ${uf} not supported yet (supported: ${Object.keys(STATE).join(', ')})`);
+  const skipped = [];
+  const next = (t, recess) => {
+    for (t += DAY; ; t += DAY) { const r = offReason(t, uf, recess); if (!r) return t; skipped.push({ date: iso(t), reason: r }); }
+  };
+  const publishedT = next(parse(madeAvailable), false); // CPC 224 §2
+  let editalEndT;
+  if (editalCounting === 'calendar') {
+    editalEndT = publishedT + editalDays * DAY; // CPC 257 III: flows from publication; CPC 224 excludes the start day
+    if (offReason(editalEndT, uf, false)) editalEndT = next(editalEndT, false);
+  } else {
+    editalEndT = next(publishedT, true); // first business day after publication, recess counts
+    for (let n = 1; n < editalDays; n++) editalEndT = next(editalEndT, true);
+  }
+  const responseStartT = next(editalEndT, true); // CPC 231 IV: next business day after the dilação ends
+  let dueT = responseStartT;
+  for (let n = 1; n < responseDays; n++) dueT = next(dueT, true); // CPC 219: response in business days
+  return { published: iso(publishedT), edital_end: iso(editalEndT), response_start: iso(responseStartT),
+    due: iso(dueT), editalCounting, skipped };
+}
