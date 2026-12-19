@@ -22,7 +22,9 @@ test('order without a number of days goes to the lawyer, not to a guessed date',
 });
 
 test('informative notice opens nothing', () => {
-  assert.equal(decide(notice, { opens_deadline: false }).status, 'no_deadline');
+  const list = { ...notice, text: 'Processo 1000123-45.2026.8.26.0100 distribuído para 1ª Vara Cível na data 15/12/2026' };
+  assert.equal(decide(list, { opens_deadline: false }).status, 'no_deadline');
+  assert.equal(decide(notice, { opens_deadline: false }).status, 'needs_lawyer'); // the notice does set 15 days: the model is wrong
 });
 
 test('model call sends JSON mode to Token Factory and parses the answer', async () => {

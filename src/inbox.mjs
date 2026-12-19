@@ -27,6 +27,8 @@ export async function fetchNotices({ tribunal, date, oab, uf, perPage = 20, page
     kind: i.tipoComunicacao, process: i.numeroprocessocommascara || i.numero_processo, link: i.link, text: plain(i.texto || '') }));
 }
 
+const MAX_TEXT = 40000; // the order sits at the end of a ruling; a notice longer than this goes to the lawyer
+
 const PROMPT = `You read one Brazilian court notice (intimação). Answer ONLY a JSON object:
 {"opens_deadline": true|false, "days": integer|null, "starts_after_another_period": true|false, "counting": "business"|"calendar"|null,
  "action": "what the party must do, in English, max 12 words"|null, "quote": "exact sentence copied from the notice that sets the deadline"|null}
@@ -40,7 +42,7 @@ export async function askModel(text, { key, model, fetchImpl = fetch }) {
     body: JSON.stringify({ model, temperature: 0, max_tokens: 300, response_format: { type: 'json_object' },
       // reasoning models (Nemotron) spend the 300 tokens thinking and return content null; the answer is a short JSON
       chat_template_kwargs: { enable_thinking: false },
-      messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: text.slice(0, 6000) }] }) });
+      messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: text.slice(0, MAX_TEXT) }] }) });
   if (!r.ok) throw new Error(`Token Factory HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const d = await r.json();
   const c = d.choices?.[0];
@@ -78,16 +80,48 @@ function chainedDecision(notice, a, uf) {
     reason: 'chained period: STJ 3rd Turma (REsp 2.205.765) counts the edital dilação in calendar days and the 4th Turma (REsp 1.933.297) in business days; both candidate dues are shown and neither is written as the due date' };
 }
 
+// "Nothing opens" is the costliest mistake (a missed appeal), so it needs proof: only these two texts are informative on their own.
+const INFORMATIVE = /^Processo \S+ distribu[ií]do para|foi expedido alvar[áa] judicial para libera[çc][ãa]o/i;
+const SEALED = /Processo sigiloso|^Tomar ci[êe]ncia d[oae()]+ \S+ de ID/i;
+const RULING = /senten[çc]a|ac[óo]rd[ãa]o|julgo |julgamento|por unanimidade|por maioria|provimento|n[ãa]o-acolhidos|decis[ãa]o/i;
+const WORDS = { um: 1, dois: 2, três: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, quinze: 15, vinte: 20, trinta: 30, sessenta: 60 };
+
+function silentReason(text) {
+  if (ORDER_WORDING.test(text)) return 'the notice orders the party ("deverá a parte") but the model said nothing opens';
+  if (SEALED.test(text)) return 'the content is not in the notice (sealed case or a pointer to another document): open the case file';
+  if (RULING.test(text)) return 'a ruling: the notice states no period, but an appeal period set by law may be running';
+  return 'the model saw no deadline and the text is not a known informative notice: read it';
+}
+
+// Why a quoted number of days must not be counted forward for this addressee, or null when it may.
+function undatable(text, a) {
+  if (text.length > MAX_TEXT) return 'the notice is longer than what the model read';
+  const t = norm(text), q = norm(a.quote), at = t.indexOf(q);
+  const tail = t.slice(at + q.length).split(/[.;]/)[0]; // the model may stop quoting before "antes da perícia"
+  const said = [...q.matchAll(/(\d+|[a-zê]+)\s*(?:\([^)]*\))?\s*dias/g)].map((m) => WORDS[m[1]] ?? Number(m[1]));
+  if (!said.includes(a.days)) return 'the quoted sentence does not say that number of days (hours are not days)';
+  if (/anteced[êe]ncia|dias (?:úteis |corridos )?antes/.test(q + tail)) return 'the days are counted back from an event, not forward from publication';
+  if (new Set([...text.matchAll(PRAZO_DAYS)].map((m) => m[1])).size > 1) return 'the notice sets more than one period';
+  // labour notices name the addressee at the end and the roles at the top
+  const to = text.match(/Intimado\(s\) \/ Citado\(s\) - (.+)$/)?.[1];
+  const role = to && text.slice(0, text.indexOf(to)).match(/(RECLAMANTE|RECLAMADO)[^:]*: [^:]*$/)?.[1];
+  const sentence = t.slice(0, at).split(/[.;:]/).pop() + q;
+  const plaintiff = /reclamante/.test(sentence), defendant = /reclamad[oa]/.test(sentence);
+  if ((role === 'RECLAMANTE' && defendant && !plaintiff) || (role === 'RECLAMADO' && plaintiff && !defendant)) return 'the days belong to the other party';
+  return null;
+}
+
 // The model proposes, this decides: an ungrounded quote or a missing number never becomes a date.
 export function decide(notice, a) {
   const uf = (notice.process || '').match(/\.8\.26\./) ? 'SP' : (notice.process || '').match(/\.8\.19\./) ? 'RJ' : '';
   // the text, not the model flag, has the last word on the two misses measured with Nemotron (TJSP 17/12)
-  if (!a.opens_deadline) return ORDER_WORDING.test(notice.text)
-    ? { status: 'needs_lawyer', reason: 'the notice orders the party ("deverá a parte") but the model said nothing opens', action: a.action ?? null, quote: a.quote ?? null }
-    : { status: 'no_deadline', action: null };
+  if (!a.opens_deadline) return INFORMATIVE.test(notice.text) ? { status: 'no_deadline', action: null }
+    : { status: 'needs_lawyer', reason: silentReason(notice.text), action: a.action ?? null, quote: a.quote ?? null };
   if (!a.quote || !norm(notice.text).includes(norm(a.quote))) return { status: 'refused_ungrounded_quote', quote: a.quote };
   if (a.starts_after_another_period || CHAINED_WORDING.test(notice.text)) return chainedDecision(notice, a, uf);
   if (!Number.isInteger(a.days)) return { status: 'needs_lawyer', reason: 'action ordered without a number of days (CPC 218 §3 default 5 days applies only if the judge set none)', action: a.action, quote: a.quote };
+  const why = undatable(notice.text, a);
+  if (why) return { status: 'needs_lawyer', reason: why, days: a.days, action: a.action, quote: a.quote };
   const r = computeDeadline({ madeAvailable: notice.date, days: a.days, counting: a.counting === 'calendar' ? 'calendar' : 'business', uf: STATE[uf] ? uf : '' });
   return { status: 'due', due: r.due, start: r.start, days: a.days, counting: a.counting, action: a.action, quote: a.quote, skipped: r.skipped.length };
 }

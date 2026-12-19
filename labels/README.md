@@ -13,3 +13,8 @@ Labelled by the AI coding agent that builds this project, reading the notices. N
 | `none` | informative only |
 
 Only ids and labels are here. The texts name real parties and stay local; each id opens in the public DJEN API.
+
+## Second set, 30 notices, for the held-out measure
+
+`2026-12-16.json`: TRT15, TJMG and TRF4, 10 each, another day. Drawn and labelled **after** the v4 guards were written and
+committed together with them, before any model read it. The 17 Dec set shaped the guards; this one did not.

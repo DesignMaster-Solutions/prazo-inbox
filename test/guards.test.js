@@ -1,0 +1,48 @@
+// Each case is a mistake measured on the 45 labelled notices (labels/), with invented parties.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { decide, askModel } from '../src/inbox.mjs';
+const n = (text) => ({ date: '2026-12-17', process: '', text });
+const says = (days, quote) => ({ opens_deadline: true, days, counting: 'business', quote });
+const nothing = { opens_deadline: false };
+
+test('hours never become days', () => {
+  const t = 'Intime-se a requerente para pagamento das custas, no prazo de 48 horas.';
+  for (const d of [48, 2]) assert.equal(decide(n(t), says(d, 'no prazo de 48 horas')).status, 'needs_lawyer');
+});
+test('days counted back from an event are not counted forward, even when the quote stops early', () => {
+  const t = 'Faculta-se a apresentação de quesitos até 5 dias úteis antes da data da realização da perícia.';
+  assert.equal(decide(n(t), says(5, 'Faculta-se a apresentação de quesitos até 5 dias úteis')).status, 'needs_lawyer');
+});
+const labour = (who) => `ATOrd RECLAMANTE: ANA TESTE RECLAMADO: OBRA TESTE LTDA DESPACHO Intime-se a 1ª reclamada para que, no prazo de 10 dias, proceda à baixa na CTPS. Intimado(s) / Citado(s) - ${who}`;
+const labourQuote = 'Intime-se a 1ª reclamada para que, no prazo de 10 dias, proceda à baixa na CTPS';
+test('days that belong to the other party are not dated for the addressee', () => {
+  assert.equal(decide(n(labour('ANA TESTE')), says(10, labourQuote)).status, 'needs_lawyer');
+  assert.equal(decide(n(labour('OBRA TESTE LTDA')), says(10, labourQuote)).status, 'due');
+});
+test('two different periods in one notice go to the lawyer', () => {
+  const t = 'Intime-se a União no prazo de 10 dias. Intime-se a autora para réplica no prazo de 15 (quinze) dias.';
+  assert.equal(decide(n(t), says(15, 'no prazo de 15 (quinze) dias')).status, 'needs_lawyer');
+});
+test('a number of days that is not in the quote is not dated', () => {
+  assert.equal(decide(n('Manifeste-se no prazo de 15 (quinze) dias.'), says(5, 'no prazo de 15 (quinze) dias')).status, 'needs_lawyer');
+  assert.equal(decide(n('Concede-se o prazo de cinco dias para juntar carta.'), says(5, 'o prazo de cinco dias')).status, 'due');
+});
+test('"nothing opens" needs proof: rulings, sealed texts and pointers go to the lawyer with the reason', () => {
+  const ruling = decide(n('SENTENÇA Diante da satisfação da obrigação, JULGO EXTINTO o cumprimento de sentença.'), nothing);
+  assert.equal(ruling.status, 'needs_lawyer');
+  assert.match(ruling.reason, /appeal/);
+  assert.match(decide(n('Processo sigiloso Para visualização do documento, consulte os autos digitais'), nothing).reason, /not in the notice/);
+  assert.equal(decide(n('Tomar ciência do(a) Intimação de ID fc1af03.'), nothing).status, 'needs_lawyer');
+});
+test('distribution lists and payment-order notices stay informative', () => {
+  assert.equal(decide(n('Processo 1 distribuído para 12ª Turma na data 15/12/2026 Para maiores informações, clique no link'), nothing).status, 'no_deadline');
+  assert.equal(decide(n('Fica o beneficiário intimado de que foi expedido alvará judicial para liberação de valores'), nothing).status, 'no_deadline');
+});
+test('the order at the end of a long ruling reaches the model', async () => {
+  let sent;
+  const fetchImpl = async (_, o) => { sent = o.body; return { ok: true, json: async () => ({ choices: [{ message: { content: '{}' } }] }) }; };
+  await askModel('x'.repeat(26000) + ' FIM DO TEXTO', { key: 'k', model: 'm', fetchImpl });
+  assert.match(sent, /FIM DO TEXTO/);
+  assert.equal(decide(n('x'.repeat(40001) + ' no prazo de 15 dias'), says(15, 'no prazo de 15 dias')).status, 'needs_lawyer');
+});
