@@ -26,8 +26,8 @@ an edital period, loses the client's case.
    edital (pay in 3 or object in 15) stay with the lawyer and get no candidates.
 
 ```
-npm test                                   # 12 tests, no network
-NEBIUS_API_KEY=... node src/run.mjs TJSP 2026-12-17 20
+npm test                                   # 15 tests, no network
+NEBIUS_API_KEY=... node src/run.mjs TJSP 2026-12-17 20 [nvidia/nemotron-3-super-120b-a12b]
 ```
 
 ## Measured on real notices (TJSP, made available 17 Dec 2026, first 20 of the day)
@@ -37,6 +37,8 @@ NEBIUS_API_KEY=... node src/run.mjs TJSP 2026-12-17 20
 | v0: model extracts days, engine counts from publication | 7 | **7 of 7 skipped the edital wait** (see the recess coincidence below) | 3 | 3 (HTML entities) | 7 |
 | v1: entity decoding + chained-period check | 0 | 0 | 13 | 1 | 6 |
 | v2: chained edital shows two candidate dues, still no single date | 0 | 0 | 13 (8 with both candidates) | 1 | 6 |
+| v3, Qwen3-30B rerun 19 Dec: text guard ("fluirá após o decurso", "deverá a parte") | 0 | 0 | 14 (8 with both candidates) | 1 | 5 |
+| v3, **NVIDIA Nemotron-3-Super-120B** on Token Factory, same 20 notices | 0 | 0 | 14 (8 with both candidates) | 0 | 6 |
 
 v0 would have put 7 due dates in a lawyer's calendar without waiting for the edital. v1 put none and said why.
 v2, replaying the same 20 model answers against the full DJEN texts (no new Token Factory call): 8 of the 13
@@ -49,7 +51,20 @@ single date is still refused: outside recess the three dates diverge (availabili
 (`out/*.json` is not published: the notices name real parties). Replay of v2 used the live DJEN page, because
 v1 had stored only the first 1,500 characters of each notice.
 
+### Same pipeline, two open models (19 Dec 2026)
+
+Nemotron-3-Super-120B (`nvidia/nemotron-3-super-120b-a12b`, thinking off: with thinking on it spent the 300-token
+budget reasoning and returned an empty answer on 15 of 20) read the same 20 notices. Raw, it made the two mistakes
+this project exists to stop: it quoted "no prazo de 30 (trinta) dias, fluirá após o decurso do prazo deste edital"
+and still flagged the period as not chained, so v2 dated it **2027-01-19 counted from publication**; and it said
+"nothing opens" on 3 notices that read "deverá a parte ... indicar". v3 lets the notice text overrule the model
+flag in both directions that are safe (chained wording forces the chained path; order wording sends to the lawyer,
+never to a date). After v3 the two models reach the same decision on 19 of 20 notices and neither dates any of them
+wrongly; the one difference is a "Ciência às partes" notice (Nemotron: informative; Qwen: quote refused).
+The Qwen rerun moved one notice from "no deadline" to "lawyer" against v1 at temperature 0, so the table shows
+both runs instead of reusing v1. Both runs: 16.6k-16.7k tokens for 20 notices.
+
 ## Status
 
-19 Dec 2026: pipeline, tests, v1 measurement, and v2 chained candidates. Open: hand-labelled set across courts,
+19 Dec 2026: pipeline, tests, v1 measurement, v2 chained candidates, v3 text guard measured with Qwen and Nemotron. Open: hand-labelled set across courts,
 web inbox, demo video, Devpost submission via the LLC representative.

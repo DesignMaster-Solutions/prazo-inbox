@@ -38,12 +38,18 @@ The quote must be copied character by character from the notice. Never compute a
 export async function askModel(text, { key, model, fetchImpl = fetch }) {
   const r = await fetchImpl(TF, { method: 'POST', headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ model, temperature: 0, max_tokens: 300, response_format: { type: 'json_object' },
+      // reasoning models (Nemotron) spend the 300 tokens thinking and return content null; the answer is a short JSON
+      chat_template_kwargs: { enable_thinking: false },
       messages: [{ role: 'system', content: PROMPT }, { role: 'user', content: text.slice(0, 6000) }] }) });
   if (!r.ok) throw new Error(`Token Factory HTTP ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const d = await r.json();
-  return { answer: JSON.parse(d.choices[0].message.content), usage: d.usage };
+  const c = d.choices?.[0];
+  if (!c?.message?.content) throw new Error(`no answer from ${model} (finish_reason ${c?.finish_reason})`);
+  return { answer: JSON.parse(c.message.content), usage: d.usage };
 }
 
+const ORDER_WORDING = /dever[áa]\s+(?:a|o)\s+parte/i;
+const CHAINED_WORDING = /(?:fluir[áa]|correr[áa]|contar-se-[áa])\s+(?:a\s+partir\s+d[oe]|ap[óo]s)\s+(?:o\s+)?(?:decurso|t[ée]rmino|fim)/i;
 const EDITAL_HEAD = /edital[\s\S]{0,160}?prazo de\s+(\d+)\s*(?:\([^)]*\))?\s*dias/i;
 const PRAZO_DAYS = /prazo de\s+(\d+)\s*(?:\([^)]*\))?\s*dias/gi;
 
@@ -75,9 +81,12 @@ function chainedDecision(notice, a, uf) {
 // The model proposes, this decides: an ungrounded quote or a missing number never becomes a date.
 export function decide(notice, a) {
   const uf = (notice.process || '').match(/\.8\.26\./) ? 'SP' : (notice.process || '').match(/\.8\.19\./) ? 'RJ' : '';
-  if (!a.opens_deadline) return { status: 'no_deadline', action: null };
+  // the text, not the model flag, has the last word on the two misses measured with Nemotron (TJSP 17/12)
+  if (!a.opens_deadline) return ORDER_WORDING.test(notice.text)
+    ? { status: 'needs_lawyer', reason: 'the notice orders the party ("deverá a parte") but the model said nothing opens', action: a.action ?? null, quote: a.quote ?? null }
+    : { status: 'no_deadline', action: null };
   if (!a.quote || !norm(notice.text).includes(norm(a.quote))) return { status: 'refused_ungrounded_quote', quote: a.quote };
-  if (a.starts_after_another_period) return chainedDecision(notice, a, uf);
+  if (a.starts_after_another_period || CHAINED_WORDING.test(notice.text)) return chainedDecision(notice, a, uf);
   if (!Number.isInteger(a.days)) return { status: 'needs_lawyer', reason: 'action ordered without a number of days (CPC 218 §3 default 5 days applies only if the judge set none)', action: a.action, quote: a.quote };
   const r = computeDeadline({ madeAvailable: notice.date, days: a.days, counting: a.counting === 'calendar' ? 'calendar' : 'business', uf: STATE[uf] ? uf : '' });
   return { status: 'due', due: r.due, start: r.start, days: a.days, counting: a.counting, action: a.action, quote: a.quote, skipped: r.skipped.length };

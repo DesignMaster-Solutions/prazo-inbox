@@ -13,7 +13,7 @@ for (const nt of notices) {
     rows.push({ id: nt.id, process: nt.process, date: nt.date, organ: nt.organ, model, answer, decision: decide(nt, answer), text: nt.text });
   } catch (e) { rows.push({ id: nt.id, error: String(e.message) }); }
 }
-const out = `out/${tribunal}-${date}.json`;
+const out = `out/${tribunal}-${date}-${model.split("/").pop()}.json`; // one file per model, so runs compare instead of overwrite
 writeFileSync(out, JSON.stringify(rows, null, 1));
 const count = (s) => rows.filter((r) => r.decision?.status === s).length;
 console.log(`${rows.length} notices, model ${model}, ${tokens} tokens -> ${out}`);

@@ -96,3 +96,27 @@ test('a space before punctuation in the court text does not refuse a faithful qu
   const n = { date: '2026-12-17', process: '', text: 'no prazo de 15 dias , que fluirá' };
   assert.equal(decide(n, { opens_deadline: true, days: 15, quote: 'no prazo de 15 dias, que fluirá' }).status, 'due');
 });
+
+test('reasoning model: thinking is turned off and an empty answer is an explicit error, not a crash in decide', async () => {
+  let sent;
+  const fetchImpl = async (_u, o) => { sent = JSON.parse(o.body);
+    return { ok: true, json: async () => ({ choices: [{ finish_reason: 'length', message: { content: null } }], usage: {} }) }; };
+  await assert.rejects(askModel('x', { key: 'k', model: 'nvidia/nemotron-3-super-120b-a12b', fetchImpl }), /no answer from nvidia\/nemotron-3-super-120b-a12b \(finish_reason length\)/);
+  assert.deepEqual(sent.chat_template_kwargs, { enable_thinking: false });
+});
+
+test('text says the days run after the edital: chained even when the model flag says otherwise (Nemotron, TJSP 17/12)', () => {
+  const n = { date: '2026-12-17', process: 'x', text: plain('EDITAL DE INTIMAÇÃO, EXPEDIDO COM PRAZO DE 20 DIAS. para que, no prazo de 30 (trinta) dias, fluirá após o decurso do prazo deste edital, cumpra a obrigação') };
+  const d = decide(n, { opens_deadline: true, days: 30, starts_after_another_period: false, counting: 'calendar',
+    quote: 'para que, no prazo de 30 (trinta) dias, fluirá após o decurso do prazo deste edital, cumpra a obrigação' });
+  assert.equal(d.status, 'needs_lawyer');
+  assert.equal(d.due, undefined);
+  assert.equal(d.response_days, 30);
+});
+
+test('"deverá a parte" in the text goes to the lawyer even when the model says nothing opens (Nemotron missed 3 of 20)', () => {
+  const n = { date: '2026-12-17', process: 'x', text: plain('ATO ORDINATÓRIO Haja vista determinação evento 67, deverá a parte autora indicar quais endereços pretende a tentativa de citação.') };
+  const d = decide(n, { opens_deadline: false, days: null, quote: null });
+  assert.equal(d.status, 'needs_lawyer');
+  assert.equal(d.due, undefined);
+});
