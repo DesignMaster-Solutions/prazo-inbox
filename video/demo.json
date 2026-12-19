@@ -1,0 +1,46 @@
+{
+  "brand": "Prazo Inbox · Design Master Solutions LLC",
+  "voice": "alan",
+  "lang": "en",
+  "bg": "#0f1b2d",
+  "accent": "#c77700",
+  "out": "prazo-inbox-demo.mp4",
+  "scenes": [
+    {
+      "title": "Zero guessed dates",
+      "shots": ["shots/inbox-crop.png"],
+      "say": "A lawyer opens twenty real court notices from the Sao Paulo gazette of December seventeenth. This inbox dates none of them. Eight notices have days that start only after the notice period. They show two candidate dues, February twelfth or March twelfth, twenty twenty-seven, and neither is written as the due date."
+    },
+    {
+      "title": "The quote has to be in the notice",
+      "shots": ["shots/quote-crop.png"],
+      "say": "The model runs on Token Factory, from Nebius, and quotes the sentence that opens the period. Here the days run only after the public notice. If the quote is not in the notice, the card is refused. The model never writes the date."
+    },
+    {
+      "title": "Seven of seven dates were wrong",
+      "lines": [
+        "v0: 7 dated, 7 skipped the edital wait",
+        "now: 0 dated, 0 wrong dates",
+        "14 stay with the lawyer, with the reason"
+      ],
+      "mono_cmd": "npm test",
+      "mono_cwd": "..",
+      "mono_grep": ["ℹ tests", "ℹ pass", "ℹ fail"],
+      "say": "On this sample, counting from publication dated seven notices and all seven skipped the wait after the public notice. After the guard, none of the twenty gets an invented date. Nineteen tests cover the quote, the delayed period, and the two candidate dues."
+    },
+    {
+      "title": "Two open models, same guard",
+      "lines": [
+        "Qwen3-30B and NVIDIA Nemotron-3-Super-120B",
+        "Token Factory, same 20 notices",
+        "agree on 19 of 20, 0 wrong dates"
+      ],
+      "say": "Qwen and NVIDIA Nemotron both ran on Token Factory, from Nebius, against the same twenty notices. After the text guard they agree on nineteen of twenty, and neither dates any of them wrongly."
+    },
+    {
+      "title": "The lawyer still decides",
+      "shots": ["shots/inbox-crop.png"],
+      "say": "The lawyer still decides the cases whose days start later. This inbox takes court notices in, and writes no invented dates."
+    }
+  ]
+}

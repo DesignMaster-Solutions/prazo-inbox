@@ -69,7 +69,15 @@ wrongly; the one difference is a "Ciência às partes" notice (Nemotron: informa
 The Qwen rerun moved one notice from "no deadline" to "lawyer" against v1 at temperature 0, so the table shows
 both runs instead of reusing v1. Both runs: 16.6k-16.7k tokens for 20 notices.
 
+## Demo
+
+Video, 85 seconds, the inbox on the same 20 TJSP notices (party names redacted in the notice text):
+https://youtu.be/7OsZLP-lG58
+
+The first frame is the result: 0 dated, 14 to the lawyer, and the two candidate dues of a chained edital
+(2027-02-12 or 2027-03-12), neither written as the due date.
+
 ## Status
 
-19 Dec 2026: pipeline, tests, v1 measurement, v2 chained candidates, v3 text guard measured with Qwen and Nemotron. Open: hand-labelled set across courts,
-demo video, Devpost submission via the LLC representative.
+19 Dec 2026: pipeline, tests, v1 measurement, v2 chained candidates, v3 text guard measured with Qwen and Nemotron,
+inbox page, demo video. Open: hand-labelled set across courts, Devpost submission via the LLC representative.

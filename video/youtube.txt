@@ -1,0 +1,6 @@
+Prazo Inbox reads real court notices from the Brazilian national gazette and refuses to guess a due date.
+
+A lawyer opens twenty TJSP notices made available on 17 December 2026. None is dated automatically. Eight chained editais show two candidate dues, 12 February 2027 or 12 March 2027, and neither is written as the due date. The model on Nebius Token Factory quotes the sentence; code decides. A quote that is not in the notice is refused.
+
+Code: https://github.com/DesignMaster-Solutions/prazo-inbox
+Entry in progress for the Nebius AI Builder Hackathon.
