@@ -24,10 +24,15 @@ an edital period, loses the client's case.
    - business dilação: STJ 4th Turma, REsp 1.933.297/MT (2026), CPC 219
    The response period after the dilação is always business days (CPC 219). Two response periods in the same
    edital (pay in 3 or object in 15) stay with the lawyer and get no candidates.
+5. **The inbox** (`src/page.mjs`) is what the lawyer opens: dated notices first, then the lawyer queue with the reason
+   and, for chained editais, both candidate dues side by side; every card opens the notice with the model's quote
+   highlighted, so the lawyer checks the sentence in one click. It re-decides from the stored model answers, so the page
+   always shows the current guard. Notice text is HTML-escaped; the page stays in `out/` (notices carry party names).
 
 ```
-npm test                                   # 15 tests, no network
+npm test                                   # 19 tests, no network
 NEBIUS_API_KEY=... node src/run.mjs TJSP 2026-12-17 20 [nvidia/nemotron-3-super-120b-a12b]
+node src/page.mjs out/TJSP-2026-12-17-<model>.json > out/inbox.html   # the lawyer's inbox, no new model call
 ```
 
 ## Measured on real notices (TJSP, made available 17 Dec 2026, first 20 of the day)
@@ -67,4 +72,4 @@ both runs instead of reusing v1. Both runs: 16.6k-16.7k tokens for 20 notices.
 ## Status
 
 19 Dec 2026: pipeline, tests, v1 measurement, v2 chained candidates, v3 text guard measured with Qwen and Nemotron. Open: hand-labelled set across courts,
-web inbox, demo video, Devpost submission via the LLC representative.
+demo video, Devpost submission via the LLC representative.

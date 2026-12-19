@@ -2,3 +2,5 @@ out/*.json
 *.bak
 node_modules/
 .env
+out/*.html
+out/*.log
