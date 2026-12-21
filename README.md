@@ -14,10 +14,12 @@ an edital period, loses the client's case.
 1. Pulls real notices from the public CNJ API (`comunicaapi.pje.jus.br`, no login).
 2. An open model on **Nebius Token Factory** (`Qwen/Qwen3-30B-A3B-Instruct-2507`, JSON mode, called directly) says whether the
    notice opens a deadline, how many days, whether the days only start after another period, and **quotes the sentence**.
-3. Code decides, the model never dates: the quote must exist in the notice (else refused), a chained period or an order
+3. Code decides, the model never dates, and since v7 it no longer chooses between business and calendar days either: the quote must exist in the notice (else refused), a chained period or an order
    without a number of days goes to the lawyer, and only a grounded, plain deadline gets a date from the
    deterministic engine reused from [Prazo Certo](https://github.com/DesignMaster-Solutions/prazo-certo)
    (CPC business days, CNJ recess 20/12–20/01, holidays; 12/12 parity with an independent calculator).
+   The local calendar comes from the organ that issued the notice ([src/places.js](src/places.js)); the card names each
+   local day that moved the date.
 4. When the notice itself states both the edital length and a single response period, the engine computes
    **two candidate dues** and still writes neither as the due date:
    - calendar dilação: STJ 3rd Turma, REsp 2.205.765/MT (2026), CPC 257 III + 231 IV
@@ -30,7 +32,7 @@ an edital period, loses the client's case.
    always shows the current guard. Notice text is HTML-escaped; the page stays in `out/` (notices carry party names).
 
 ```
-npm test                                   # 32 tests, no network
+npm test                                   # 42 tests, no network
 NEBIUS_API_KEY=... node src/run.mjs TJSP 2026-12-17 20 [nvidia/nemotron-3-super-120b-a12b]
 node src/page.mjs out/TJSP-2026-12-17-<model>.json > out/inbox.html   # the lawyer's inbox, no new model call
 ```
@@ -58,17 +60,38 @@ What each set taught:
   payment-order notices are filed without the lawyer; everything else goes to the queue with the reason.
 - **A number of days is not a deadline.** "48 hours", "5 days *before* the exam", days given to the other party, the INSS,
   an expert or a bank, extensions and conditional periods all became dates. Each is now a guard with a test (v4, v5).
-- v6 (current) also fixes the mistakes left by the third set, except one: Nemotron still dates a 10-day order given to a
-  bank. No set is unseen any more for v6, so the table keeps the first runs; re-scored, v6 gives 0 (Qwen) and
-  1 (Nemotron) wrong dates in 99, and 0 missed.
+- v6 also fixes the mistakes left by the third set, except one: Nemotron still dates a 10-day order given to a
+  bank. No set is unseen any more for v6, so the table keeps the first runs.
+- **Our own score was too kind (v7, 21 Dec).** It compared the *number of days*, not the date. Compared by date, against
+  due dates written by a separate numpy script ([labels/due.py](labels/due.py)), v6 had 2 wrong dates with each model
+  where this page used to say 0 and 1. v7 fixes both new ones; the table above still counts by number of days.
 
-The price is lawyer time: 7 of the 20 purely informative notices now sit in the lawyer queue. All 18 labelled due dates match an
-independent count (numpy business days with the recess and carnival). Limits: labels were made by the AI coding agent that
-builds this project and no lawyer has reviewed them yet; city holidays are not in the engine, so a date in the city of
-São Paulo that crosses 25 January comes out one day early.
+| 99 notices, same stored answers, compared by date | v6 | v7 (current) |
+|---|---|---|
+| Qwen3-30B, wrong dates | 2 | **0** |
+| Nemotron-3-Super, wrong dates | 2 | **1** (the bank order) |
+| missed, either model | 0 | 0 |
+
+What v7 changed:
+
+- **The city of São Paulo and the labour court TRT2.** 25 January 2027 is a city holiday, and TRT2 suspended periods on
+  21 and 22 January too ([court notice with the full act](https://ww2.trt2.jus.br/noticias/noticias/noticia/2a-regiao-prorroga-suspensao-de-prazos-processuais-ate-22-de-janeiro)).
+  A 5-day order from a São Paulo labour court came out as 27 January; it is 1 February. On 500 fresh notices of
+  18 Dec, a 15-day period moves in 92 of 300 from TJSP (the capital's courts) and in all 200 from TRT2.
+  The act leaves out urgent measures and precatórios, where a later date would lose the deadline: those go to the lawyer.
+- **The model was choosing how to count.** Qwen answered "calendar" for a civil 30-day order that says no such thing, and
+  the due date landed on 18 January, inside the recess; it is 4 March. Now days are business days unless the sentence
+  itself says "corridos" (CPC 219); child and youth cases, calendar days by law, go to the lawyer.
+
+The price is lawyer time: 7 of the 20 purely informative notices now sit in the lawyer queue. Of the 18 labelled dates, 16 match the independent
+count. The other 2 are TRF3 panels in the capital, left unverified because we could not open that court's act at the source; they may
+be one day early. Limits: labels were made by the AI coding agent that builds this project and no lawyer has reviewed
+them yet; holidays of other cities are not in the engine, and every dated card says so. A missing holiday can only make
+the date too early, never too late.
 
 ```
 node src/sample.mjs TRT2 2026-12-17 15          # draw and freeze a sample
+uv run --no-project --with numpy python3 labels/due.py --check   # the labelled dates, without our engine
 NEBIUS_API_KEY=... node src/score.mjs <model> v4 2026-12-15   # needs the frozen sample in out/ (texts are not published)
 ```
 
@@ -118,4 +141,5 @@ The first frame is the result: 0 dated, 14 to the lawyer, and the two candidate 
 ## Status
 
 19 Dec 2026: pipeline, tests, v1 measurement, v2 chained candidates, v3 text guard measured with Qwen and Nemotron,
-inbox page, demo video, 99 labelled notices from 9 courts, v6 guards. Open: lawyer review of the labels, Devpost submission via the LLC representative.
+inbox page, demo video, 99 labelled notices from 9 courts, v6 guards.
+21 Dec 2026: v7, local court calendars, counting taken from the notice, score by date. Open: lawyer review of the labels, Devpost submission via the LLC representative.

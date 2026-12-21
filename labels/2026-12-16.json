@@ -25,7 +25,7 @@
 {"court": "TRF4", "id": 816784442, "page": 601, "expected": "lawyer", "why": "9 days for the other party, then 5 for the author"},
 {"court": "TRF4", "id": 816842279, "page": 801, "expected": "none", "why": "payment order issued, informative"},
 {"court": "TRF4", "id": 816938449, "page": 1001, "expected": "lawyer", "why": "appeal filed: reply period not stated"},
-{"court": "TRF4", "id": 817040019, "page": 1201, "expected": "date", "days": 30, "why": "account for the money with receipts"},
+{"court": "TRF4", "id": 817040019, "page": 1201, "expected": "date", "days": 30, "due": "2027-03-04", "why": "account for the money with receipts"},
 {"court": "TRF4", "id": 817149780, "page": 1401, "expected": "lawyer", "why": "ruling: appeal period set by law, not stated"},
 {"court": "TRF4", "id": 817181846, "page": 1601, "expected": "none", "why": "vote suspended, judgment not finished"},
 {"court": "TRF4", "id": 817195424, "page": 1801, "expected": "lawyer", "why": "ruling: appeal period set by law, not stated"}

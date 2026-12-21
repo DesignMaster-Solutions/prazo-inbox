@@ -1,7 +1,8 @@
 // Read real court notices (DJEN, public CNJ API), let an open model on Nebius Token Factory
 // say whether the notice opens a deadline and quote the sentence that sets it; the date itself
 // comes only from the deterministic engine (deadline.js). A quote not found in the notice is refused.
-import { computeDeadline, computeEditalChain, STATE } from './deadline.js';
+import { computeDeadline, computeEditalChain } from './deadline.js';
+import { placeOf, TRT2_EXTENSION } from './places.js';
 
 const DJEN = 'https://comunicaapi.pje.jus.br/api/v1/comunicacao';
 const TF = 'https://api.tokenfactory.nebius.com/v1/chat/completions';
@@ -67,15 +68,15 @@ export function responseDaysIn(text, editalDays) {
   return uniq.length === 1 ? uniq[0] : null;
 }
 
-function chainedDecision(notice, a, uf) {
+function chainedDecision(notice, a, place) {
   const base = { status: 'needs_lawyer', reason: 'chained period: the days start only after another period (e.g. the edital) ends',
     days: a.days, action: a.action, quote: a.quote };
   const edital_days = editalDaysIn(notice.text);
   const response_days = edital_days ? responseDaysIn(notice.text, edital_days) : null;
   if (!edital_days || !response_days) return base;
   if (Number.isInteger(a.days) && a.days !== response_days) return base;
-  const calendar_edital = computeEditalChain({ madeAvailable: notice.date, editalDays: edital_days, responseDays: response_days, editalCounting: 'calendar', uf: STATE[uf] ? uf : '' });
-  const business_edital = computeEditalChain({ madeAvailable: notice.date, editalDays: edital_days, responseDays: response_days, editalCounting: 'business', uf: STATE[uf] ? uf : '' });
+  const calendar_edital = computeEditalChain({ madeAvailable: notice.date, editalDays: edital_days, responseDays: response_days, editalCounting: 'calendar', ...place });
+  const business_edital = computeEditalChain({ madeAvailable: notice.date, editalDays: edital_days, responseDays: response_days, editalCounting: 'business', ...place });
   return { ...base, edital_days, response_days, candidates: { calendar_edital, business_edital },
     reason: 'chained period: STJ 3rd Turma (REsp 2.205.765) counts the edital dilação in calendar days and the 4th Turma (REsp 1.933.297) in business days; both candidate dues are shown and neither is written as the due date' };
 }
@@ -90,6 +91,11 @@ const SOMEONE_ELSE = /(?:intim|oficie|cite)\S*\s+(?:o|a|ao|à)\s+(?:r[ée]u?\s+)
 const CRIMINAL = /(?:apela|recorr|agrava|embarga)\S* - minist[ée]rio p[úu]blico|a[çc][ãa]o penal|(?<!c[íi]vel e )\bcriminal\b/i;
 const daysIn = (t, lead = '') => [...t.matchAll(new RegExp(`${lead}(\\d+|[a-zê]+)\\s*(?:\\([^)]*\\))?\\s*dias`, 'g'))].map((m) => WORDS[m[1]] ?? Number(m[1])).filter(Boolean);
 
+// Left out of the TRT2 extension by its art. 2: skipping the two days here would show a date after the real one.
+const NOT_EXTENDED = /urg[êe]n|tutela|liminar|precat[óo]rio|requisi[çc][ãa]o de pequeno valor|\bRPV\b/i;
+
+const YOUTH = /inf[âa]ncia|\bECA\b/i;
+
 function silentReason(text) {
   if (ORDER_WORDING.test(text)) return 'the notice orders the party ("deverá a parte") but the model said nothing opens';
   if (SEALED.test(text)) return 'the content is not in the notice (sealed case or a pointer to another document): open the case file';
@@ -97,13 +103,16 @@ function silentReason(text) {
   return 'the model saw no deadline and the text is not a known informative notice: read it';
 }
 
+// The quote with the rest of its sentence: the model may stop quoting before "antes da perícia" or "corridos".
+function sentenceOf(text, quote) {
+  const t = norm(text), q = norm(quote), at = t.indexOf(q);
+  return t.slice(0, at).split(/[.;:]/).pop() + q + t.slice(at + q.length).split(/[.;]/)[0];
+}
+
 // Why a quoted number of days must not be counted forward for this addressee, or null when it may.
 function undatable(text, a) {
   if (text.length > MAX_TEXT) return 'the notice is longer than what the model read';
-  const t = norm(text), q = norm(a.quote), at = t.indexOf(q);
-  const before = t.slice(0, at).split(/[.;:]/).pop();
-  const tail = t.slice(at + q.length).split(/[.;]/)[0]; // the model may stop quoting before "antes da perícia"
-  const sentence = before + q + tail;
+  const t = norm(text), q = norm(a.quote), sentence = sentenceOf(text, a.quote);
   if (!daysIn(q).includes(a.days)) return 'the quoted sentence does not say that number of days (hours are not days)';
   if (/anteced[êe]ncia|dias (?:úteis |corridos )?antes/.test(sentence)) return 'the days are counted back from an event, not forward from publication';
   if (/dila[çc][ãa]o d[eo] prazo|prorrog/.test(sentence)) return 'an extension: the notice does not say from which day it runs';
@@ -121,15 +130,21 @@ function undatable(text, a) {
 
 // The model proposes, this decides: an ungrounded quote or a missing number never becomes a date.
 export function decide(notice, a) {
-  const uf = (notice.process || '').match(/\.8\.26\./) ? 'SP' : (notice.process || '').match(/\.8\.19\./) ? 'RJ' : '';
+  const place = placeOf(notice);
   // the text, not the model flag, has the last word on the two misses measured with Nemotron (TJSP 17/12)
   if (!a.opens_deadline) return INFORMATIVE.test(notice.text) ? { status: 'no_deadline', action: null }
     : { status: 'needs_lawyer', reason: silentReason(notice.text), action: a.action ?? null, quote: a.quote ?? null };
   if (!a.quote || !norm(notice.text).includes(norm(a.quote))) return { status: 'refused_ungrounded_quote', quote: a.quote };
-  if (a.starts_after_another_period || CHAINED_WORDING.test(notice.text)) return chainedDecision(notice, a, uf);
+  if (a.starts_after_another_period || CHAINED_WORDING.test(notice.text)) return chainedDecision(notice, a, place);
   if (!Number.isInteger(a.days)) return { status: 'needs_lawyer', reason: 'action ordered without a number of days (CPC 218 §3 default 5 days applies only if the judge set none)', action: a.action, quote: a.quote };
   const why = undatable(notice.text, a);
   if (why) return { status: 'needs_lawyer', reason: why, days: a.days, action: a.action, quote: a.quote };
-  const r = computeDeadline({ madeAvailable: notice.date, days: a.days, counting: a.counting === 'calendar' ? 'calendar' : 'business', uf: STATE[uf] ? uf : '' });
-  return { status: 'due', due: r.due, start: r.start, days: a.days, counting: a.counting, action: a.action, quote: a.quote, skipped: r.skipped.length };
+  if (YOUTH.test(`${notice.organ} ${notice.text}`)) return { status: 'needs_lawyer', reason: 'child and youth case: days are calendar days by law (ECA art. 152 §2), to be confirmed by the lawyer', days: a.days, action: a.action, quote: a.quote };
+  // business days unless the notice says otherwise (CPC 219); the model's own flag once put a due date inside the recess
+  const counting = /corridos|cont[íi]nuos/.test(sentenceOf(notice.text, a.quote)) ? 'calendar' : 'business';
+  const r = computeDeadline({ madeAvailable: notice.date, days: a.days, counting, ...place });
+  const local_days = r.skipped.filter((s) => place.local.some((l) => l.reason === s.reason));
+  if (NOT_EXTENDED.test(notice.text) && local_days.some((s) => s.reason === TRT2_EXTENSION))
+    return { status: 'needs_lawyer', reason: 'TRT2 suspended 21 and 22 January 2027, but not for urgent measures, precatório or small-claims payment orders (Portaria GP/CR 30/2026): confirm which applies', days: a.days, action: a.action, quote: a.quote };
+  return { status: 'due', due: r.due, start: r.start, days: a.days, counting, action: a.action, quote: a.quote, skipped: r.skipped.length, local_days };
 }

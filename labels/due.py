@@ -1,0 +1,36 @@
+"""Writes the `due` of each labelled date with numpy, without the engine under test.
+uv run --no-project --with numpy python3 labels/due.py          (add --check to only compare)
+Holidays are typed here by hand. TRF3 panels in the capital get no `due`: the act that closes them on
+25 January could not be read at the source, so score.mjs reports those as unverified."""
+import re, sys
+from pathlib import Path
+import numpy as np
+
+CLOSED = ["2026-12-25", "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-26"]
+RECESS = [str(d) for d in np.arange("2026-12-20", "2027-01-21", dtype="datetime64[D]")]
+CITY_SP = {818227409}  # 11ª Vara do Trabalho de São Paulo, Zona Sul
+UNVERIFIED = {818504351, 818608772}  # TRF3 panels in the capital
+DAY = np.timedelta64(1, "D")
+
+def due(made, days, court, ident):
+    closed = CLOSED + (["2027-01-25"] if ident in CITY_SP else [])
+    stopped = closed + RECESS + (["2027-01-21", "2027-01-22"] if court == "TRT2" else [])
+    published = np.busday_offset(np.datetime64(made) + DAY, 0, "forward", holidays=closed)
+    start = np.busday_offset(published + DAY, 0, "forward", holidays=stopped)
+    return str(np.busday_offset(start, days - 1, holidays=stopped))
+
+bad = 0
+for f in sorted(Path(__file__).parent.glob("2026-*.json")):
+    out = []
+    for line in f.read_text().splitlines():
+        m = re.search(r'"court": "(\w+)", "id": (\d+),.*"expected": "date", "days": (\d+)', line)
+        if m and int(m[2]) not in UNVERIFIED:
+            d = f'"days": {m[3]}, "due": "{due(f.stem, int(m[3]), m[1], int(m[2]))}"'
+            new = re.sub(r'"days": \d+(, "due": "[^"]+")?', d, line)
+            bad += new != line
+            line = new
+        out.append(line)
+    if "--check" not in sys.argv:
+        f.write_text("\n".join(out) + "\n")
+print(f"{bad} labels {'differ' if '--check' in sys.argv else 'written'}")
+sys.exit(bool(bad) and "--check" in sys.argv)

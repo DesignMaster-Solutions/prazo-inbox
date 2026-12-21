@@ -15,7 +15,7 @@ function highlight(text, quote) {
 
 function card(r) {
   const d = r.decision, c = d.candidates;
-  const verdict = d.status === 'due' ? `<p class="due">${esc(d.due)}</p><p>${esc(d.days)} ${esc(d.counting || 'business')} days · ${esc(d.action)}</p>`
+  const verdict = d.status === 'due' ? `<p class="due">${esc(d.due)}</p><p>${esc(d.days)} ${esc(d.counting || 'business')} days · ${esc(d.action)}</p>${(d.local_days || []).map((l) => `<p class="why">Not counted, ${esc(l.date)}: ${esc(l.reason)}</p>`).join('')}<p class="why">Other local holidays are not in this calendar: one of them can only move the due date later.</p>`
     : c ? `<p>Two candidate dues, none written as the due date: <b>${esc(c.calendar_edital.due)}</b> (edital in calendar days) or <b>${esc(c.business_edital.due)}</b> (business days)</p><p class="why">${esc(d.reason)}</p>`
     : d.reason ? `<p class="why">${esc(d.reason)}</p>` : '';
   return `<article class="${esc(d.status)}"><header><span class="tag">${esc(LABEL[d.status] || d.status)}</span> <b>${esc(r.process)}</b> · ${esc(r.organ)} · ${esc(r.date)}</header>${verdict}<details><summary>Notice text</summary><p>${highlight(r.text, d.quote)}</p></details></article>`;

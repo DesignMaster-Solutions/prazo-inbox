@@ -23,3 +23,9 @@ committed together with them, before any model read it. The 17 Dec set shaped th
 
 `2026-12-15.json`: TRT3, TJPR and TRF1, 8 each, drawn only among notices that mention days, because that is where a wrong
 date can happen. Labelled after the v5 guards were committed (93ef439) and before any model read it.
+
+## Due dates
+
+`due` was added on 21 Dec 2026, after the model runs, by `due.py`: numpy business days with holidays typed by hand, not
+the engine under test. Two TRF3 rows have no `due` because the act that closes those panels on 25 January could not be
+read at the source; `score.mjs` counts them as `date_unverified`.

@@ -9,7 +9,7 @@ const notices = new Map([...new Set(labels.map((l) => l.court))]
 const store = `out/answers-${tag}-${model.split('/').pop()}${day === '2026-12-17' ? '' : '-' + day}.json`;
 const answers = existsSync(store) ? JSON.parse(readFileSync(store, 'utf8')) : {};
 const KIND = { due: 'date', needs_lawyer: 'lawyer', refused_ungrounded_quote: 'lawyer', no_deadline: 'none' };
-const t = { right: 0, date_ok: 0, wrong_date: 0, missed: 0, over_asked: 0, errors: 0 }, bad = [];
+const t = { right: 0, date_ok: 0, wrong_date: 0, missed: 0, over_asked: 0, date_unverified: 0, errors: 0 }, bad = [];
 for (const l of labels) {
   const n = notices.get(l.id);
   if (!answers[l.id]) {
@@ -18,11 +18,12 @@ for (const l of labels) {
     writeFileSync(store, JSON.stringify(answers));
   }
   const d = decide(n, answers[l.id]), got = KIND[d.status];
-  const ok = got === l.expected && (got !== 'date' || d.days === l.days);
+  const ok = got === l.expected && (got !== 'date' || (d.days === l.days && (!l.due || d.due === l.due))); // the date itself, not only the number of days
+  if (ok && got === 'date' && !l.due) t.date_unverified++;
   if (ok) { t.right++; if (got === 'date') t.date_ok++; continue; }
   const what = got === 'date' ? 'wrong_date' : got === 'none' ? 'missed' : 'over_asked'; // missed = told "nothing opens" when something does
   t[what]++;
-  bad.push(`${what} ${l.court} ${l.id} expected ${l.expected}${l.days ? ' ' + l.days : ''}, got ${d.status}${d.days ? ' ' + d.days : ''} (${l.why})`);
+  bad.push(`${what} ${l.court} ${l.id} expected ${l.expected}${l.days ? ' ' + l.days : ''}, got ${d.status}${d.days ? ' ' + d.days : ''}${d.due ? ` due ${d.due}, label ${l.due}` : ''} (${l.why})`);
 }
 console.log(`${model} ${tag}: ${t.right}/${labels.length} right`, JSON.stringify(t));
 bad.forEach((b) => console.log('  ' + b));
