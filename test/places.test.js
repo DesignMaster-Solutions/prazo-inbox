@@ -69,3 +69,21 @@ test('days only the court closes, and the municipal holiday of a labour court ci
   assert.equal(at15(TRT2, '1ª Vara do Trabalho de Santo André', '2027-03-29'), '2027-04-22'); // 8 April, Santo André
   assert.equal(at15(TRT2, '1ª Vara do Trabalho de Diadema', '2027-03-29'), '2027-04-20');
 });
+
+test('TRF3: 25 January closes the seat, the appeal panels and the courts of the capital, not the interior nor Mato Grosso do Sul', () => {
+  const due = (origin, organ, head = '') => decide({ ...at(`5000123-45.2026.4.03.${origin}`, organ), text: head + text }, answer).due;
+  const seat = 'Tribunal Regional Federal da 3ª Região 2ª Turma Avenida Paulista, 1842, Bela Vista, São Paulo - SP ';
+  for (const [origin, organ, head] of [['6137', 'Gab. 04 - JUÍZA CONVOCADA', seat], ['9999', 'Gab. 49 - DES. FED.', seat],
+    ['6124', 'Gab. Vice Presidência', 'Vice Presidência Condomínio Cetenco Plaza - Torre Sul, 1842, Bela Vista, São Paulo - SP '],
+    ['6302', 'Juiz Federal para Admissibilidade da 15ª TR SP'], ['6301', '1ª Vara Gabinete JEF de São Paulo'], ['6100', '17ª Vara Cível Federal de São Paulo']])
+    assert.equal(due(origin, organ, head), '2027-02-15', organ);
+  for (const [origin, organ] of [['6342', '1ª Vara Gabinete JEF de Barueri'], ['6201', '2º Juiz Federal da 1ª TR MS'], ['6000', 'Gab. 10 - Turma Regional de Mato Grosso do Sul']])
+    assert.equal(due(origin, organ), '2027-02-12', organ);
+});
+test('TRF3 closes on 28 May in both states, and on 9 July only in São Paulo', () => {
+  const due = (origin, organ, date) => decide({ ...at(`5000123-45.2026.4.03.${origin}`, organ), date }, { ...answer }).due;
+  assert.equal(due('6105', '5ª Vara Federal de Campinas', '2027-05-18'), '2027-06-11');
+  assert.equal(due('6000', '6ª Vara Federal de Campo Grande', '2027-05-18'), '2027-06-11');
+  assert.equal(due('6105', '5ª Vara Federal de Campinas', '2027-06-28'), '2027-07-21');
+  assert.equal(due('6000', '6ª Vara Federal de Campo Grande', '2027-06-28'), '2027-07-20');
+});

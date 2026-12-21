@@ -27,5 +27,5 @@ date can happen. Labelled after the v5 guards were committed (93ef439) and befor
 ## Due dates
 
 `due` was added on 21 Dec 2026, after the model runs, by `due.py`: numpy business days with holidays typed by hand, not
-the engine under test. Two TRF3 rows have no `due` because the act that closes those panels on 25 January could not be
-read at the source; `score.mjs` counts them as `date_unverified`.
+the engine under test. Two TRF3 rows got theirs later that day, once Portaria CATRF3R 59/2026 (25 January, São Paulo seat) was read
+at the source; until then `score.mjs` counted them as `date_unverified`, and the engine had both one business day early.

@@ -1,10 +1,11 @@
 // Days a São Paulo court is closed in 2027 beyond the national and state holidays, copied from the acts that close them.
 // A day with no court business does not count (CPC 216 and 219), and neither starts nor ends a period (CPC 224 §1).
-// shortcut: 2027 only, two courts; add next year's acts when they are published.
+// shortcut: 2027 only, three courts; add next year's acts when they are published.
 const days = (reason, ...dates) => dates.map((d) => ({ date: `2027-${d}`, reason }));
 
 const TJSP_ACT = 'TJSP, Provimento CSM 2850/2026: sem expediente';
 const TRT2_ACT = 'TRT2, Portaria GP 19/2026: sem expediente';
+const TRF3_ACT = 'TRF3, Portarias CATRF3R 59/2026 e CJF3R 867/2026: sem expediente';
 const city = (name, ...dates) => [name, days(`feriado municipal (${name})`, ...dates)];
 // Portaria GP/CR 30/2026: periods stay suspended two more days, but the court is open, so publication is not affected.
 export const TRT2_EXTENSION = 'TRT2, Portaria GP/CR 30/2026: prazos suspensos (não vale para medidas de urgência nem precatórios)';
@@ -33,12 +34,18 @@ export const COURTS = {
       city('Taboão da Serra', '02-19', '10-01'),
     ]),
   },
+  TRF3: {
+    // Both acts (the Tribunal and the first-level courts) list these days, in São Paulo and in Mato Grosso do Sul.
+    closed: days(TRF3_ACT, '03-24', '03-25', '05-28', '08-11', '09-06', '10-11', '10-29', '11-01', '12-08'),
+    // Only the capital: holidays of the other cities are set by acts of each Diretoria do Foro, not read here.
+    cities: Object.fromEntries([city('São Paulo', '01-25')]),
+  },
 };
 
 /** @returns {{date:string, reason:string, countingOnly?:boolean}[]} */
 export function localDays(court = '', cityName = '') {
   if (!court) {
-    if (cityName) throw new Error('city needs a court: choose TJSP or TRT2');
+    if (cityName) throw new Error(`city needs a court: choose ${Object.keys(COURTS).join(', ')}`);
     return [];
   }
   const c = COURTS[court];

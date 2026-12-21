@@ -32,7 +32,7 @@ an edital period, loses the client's case.
    always shows the current guard. Notice text is HTML-escaped; the page stays in `out/` (notices carry party names).
 
 ```
-npm test                                   # 43 tests, no network
+npm test                                   # 46 tests, no network
 NEBIUS_API_KEY=... node src/run.mjs TJSP 2026-12-17 20 [nvidia/nemotron-3-super-120b-a12b]
 node src/page.mjs out/TJSP-2026-12-17-<model>.json > out/inbox.html   # the lawyer's inbox, no new model call
 ```
@@ -66,11 +66,22 @@ What each set taught:
   due dates written by a separate numpy script ([labels/due.py](labels/due.py)), v6 had 2 wrong dates with each model
   where this page used to say 0 and 1. v7 fixes both new ones; the table above still counts by number of days.
 
-| 99 notices, same stored answers, compared by date | v6 | v7 (current) |
-|---|---|---|
-| Qwen3-30B, wrong dates | 2 | **0** |
-| Nemotron-3-Super, wrong dates | 2 | **1** (the bank order) |
-| missed, either model | 0 | 0 |
+| 99 notices, same stored answers, compared by date | v6 | v7 | v8 (current) |
+|---|---|---|---|
+| Qwen3-30B, wrong dates | 4 | 2 | **0** |
+| Nemotron-3-Super, wrong dates | 4 | 3 | **1** (the bank order) |
+| missed, either model | 0 | 0 | 0 |
+
+- **"Unverified" was hiding two wrong dates (v8, 21 Dec).** This table used to say 2, then 0 and 1, because two notices from the
+  federal court TRF3 were left out of the count: we had not managed to open the act with that court's calendar. It is online
+  ([Portaria CATRF3R 59/2026](https://web.trf3.jus.br/atos-normativos/atos-normativos-dir/Conselho%20de%20Administra%C3%A7%C3%A3o/Portarias/2026/Portaria0059.htm)),
+  it closes the São Paulo seat on 25 January, and both dates were one business day early with either model. The engine now
+  carries the TRF3 calendar, and all 18 labelled dates are checked against the independent count.
+
+What v8 changed: on 600 TRF3 notices of 18 Dec, a 15-day period moves from 12 to 15 February in 319 (the Tribunal, the appeal
+panels and the courts of the capital). The 25 January closure of the capital's first-level courts comes from the city holiday, and the
+court [closed them for it in 2024](https://web.trf3.jus.br/noticias-sjsp/Noticiar/ExibirNoticia/1163-justica-federal-da-capital-opera-em-regime-de-plantao);
+the 2027 act for those courts lists only the days common to the whole region. Cases from Mato Grosso do Sul keep 9 July as a working day.
 
 What v7 changed:
 
@@ -87,9 +98,8 @@ What v7 changed:
   the due date landed on 18 January, inside the recess; it is 4 March. Now days are business days unless the sentence
   itself says "corridos" (CPC 219); child and youth cases, calendar days by law, go to the lawyer.
 
-The price is lawyer time: 7 of the 20 purely informative notices now sit in the lawyer queue. Of the 18 labelled dates, 16 match the independent
-count. The other 2 are TRF3 panels in the capital, left unverified because we could not open that court's act at the source; they may
-be one day early. Limits: labels were made by the AI coding agent that builds this project and no lawyer has reviewed
+The price is lawyer time: 7 of the 20 purely informative notices now sit in the lawyer queue. All 18 labelled dates match the independent
+count. Limits: labels were made by the AI coding agent that builds this project and no lawyer has reviewed
 them yet; holidays of other cities are not in the engine, and every dated card says so. A missing holiday can only make
 the date too early, never too late.
 
