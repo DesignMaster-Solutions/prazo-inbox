@@ -36,3 +36,7 @@ test('counts per status and errors are visible in the header', () => {
   const html = renderInbox(rows, { title: 't' });
   assert.match(html, /1 dated · 1 to the lawyer · 1 no deadline · 0 refused · 1 error/);
 });
+
+test('the big due-date style applies to the date line only, not to the whole dated card', () => {
+  assert.doesNotMatch(renderInbox(rows, { title: 't' }), /[}\s,]\.due\{/);
+});

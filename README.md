@@ -32,7 +32,7 @@ an edital period, loses the client's case.
    always shows the current guard. Notice text is HTML-escaped; the page stays in `out/` (notices carry party names).
 
 ```
-npm test                                   # 42 tests, no network
+npm test                                   # 43 tests, no network
 NEBIUS_API_KEY=... node src/run.mjs TJSP 2026-12-17 20 [nvidia/nemotron-3-super-120b-a12b]
 node src/page.mjs out/TJSP-2026-12-17-<model>.json > out/inbox.html   # the lawyer's inbox, no new model call
 ```

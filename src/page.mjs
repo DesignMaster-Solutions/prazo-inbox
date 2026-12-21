@@ -30,7 +30,7 @@ export function renderInbox(rows, { title }) {
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:24px;color:#1b1f24;background:#f6f7f9}
 h1{font-size:22px;margin:0}.sum{color:#555;margin:4px 0 20px}article{background:#fff;border-left:6px solid #aab;border-radius:6px;padding:12px 16px;margin:10px 0}
 article.due{border-color:#1f7a3f}article.needs_lawyer{border-color:#c77700}article.refused_ungrounded_quote{border-color:#b3261e}
-.tag{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}.due{font-size:28px;font-weight:700;margin:6px 0 0}.why{color:#555;font-size:14px}
+.tag{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}p.due{font-size:28px;font-weight:700;margin:6px 0 0}.why{color:#555;font-size:14px}
 b{white-space:nowrap}mark{background:#ffe58a}details{font-size:14px;color:#333}</style>
 <h1>${esc(title)}</h1><p class="sum">${summary}</p>${ok.map(card).join('\n')}</html>\n`;
 }
