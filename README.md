@@ -79,6 +79,10 @@ What v7 changed:
   A 5-day order from a São Paulo labour court came out as 27 January; it is 1 February. On 500 fresh notices of
   18 Dec, a 15-day period moves in 92 of 300 from TJSP (the capital's courts) and in all 200 from TRT2.
   The act leaves out urgent measures and precatórios, where a later date would lose the deadline: those go to the lawyer.
+- **Days only the court closes (added later on 21 Dec).** The TJSP and TRT2 acts for 2027 close the courts on days that are no
+  holiday, such as 28 May, and the TRT2 act lists 32 cities. [src/courts.js](src/courts.js) is the same file as in
+  [prazo-certo](https://github.com/DesignMaster-Solutions/prazo-certo/blob/main/docs/parity.md), where 2,170 due dates match a
+  separate count made from the acts' text. No labelled date changes, so the table above stays the same.
 - **The model was choosing how to count.** Qwen answered "calendar" for a civil 30-day order that says no such thing, and
   the due date landed on 18 January, inside the recess; it is 4 March. Now days are business days unless the sentence
   itself says "corridos" (CPC 219); child and youth cases, calendar days by law, go to the lawyer.
@@ -112,7 +116,7 @@ response made available on 17 Dec 2026: calendar dilação ends inside the foren
 days still start on 21 Jan 2027 and the candidate due is **2027-02-12** — the same day a plain 15-day count
 from publication would give. The business-day dilação candidate is **2027-03-12**. The coincidence is why a
 single date is still refused: outside recess the three dates diverge (availability 2 Mar 2027: plain
-2027-03-24, calendar edital 2027-04-14, business edital 2027-04-23). Raw outputs stay local
+2027-03-24, calendar edital 2027-04-15, business edital 2027-04-26). Raw outputs stay local
 (`out/*.json` is not published: the notices name real parties). Replay of v2 used the live DJEN page, because
 v1 had stored only the first 1,500 characters of each notice.
 
@@ -142,4 +146,4 @@ The first frame is the result: 0 dated, 14 to the lawyer, and the two candidate 
 
 19 Dec 2026: pipeline, tests, v1 measurement, v2 chained candidates, v3 text guard measured with Qwen and Nemotron,
 inbox page, demo video, 99 labelled notices from 9 courts, v6 guards.
-21 Dec 2026: v7, local court calendars, counting taken from the notice, score by date. Open: lawyer review of the labels, Devpost submission via the LLC representative.
+21 Dec 2026: v7, local court calendars (TJSP and TRT2 closed days for 2027, by city), counting taken from the notice, score by date. Open: lawyer review of the labels, Devpost submission via the LLC representative.

@@ -18,10 +18,10 @@ test('the rest of the state still counts 25 January', () => {
   for (const organ of ['UPJ da 5ª a 8ª Varas Cíveis da Comarca de Ribeirão Preto', '10ª Vara Cível - Campinas', 'Foro Regional de Vila Mimosa'])
     assert.equal(decide(at(TJSP, organ), answer).due, '2027-02-12', organ);
 });
-test('TRT2 restarts on 25 January 2027, and on the 26th in the city of São Paulo (Portaria GP/CR 30/2026)', () => {
+test('TRT2 restarts on 25 January 2027, and on the 26th in the city of São Paulo (Portaria GP/CR 30/2026), and closes on Ash Wednesday (Portaria GP 19/2026)', () => {
   const out = decide(at(TRT2, '1ª Vara do Trabalho de Diadema'), answer), city = decide(at(TRT2, '5ª Vara do Trabalho de São Paulo'), answer);
-  assert.deepEqual([out.start, out.due], ['2027-01-25', '2027-02-16']);
-  assert.deepEqual([city.start, city.due], ['2027-01-26', '2027-02-17']);
+  assert.deepEqual([out.start, out.due], ['2027-01-25', '2027-02-17']);
+  assert.deepEqual([city.start, city.due], ['2027-01-26', '2027-02-18']);
 });
 test('a TRT2 appeal panel sits in the capital whatever court the case came from', () => {
   assert.equal(decide(at('1000123-45.2026.5.02.0442', '10ª Turma - Cadeira 1'), answer).start, '2027-01-26');
@@ -62,4 +62,10 @@ test('the notice, not the model, says when days are calendar days (CPC 219)', ()
 });
 test('child and youth cases count calendar days by law (ECA 152 §2): the lawyer confirms', () => {
   assert.equal(decide({ ...order('Manifeste-se a parte no prazo de 30 dias.'), organ: 'Vara da Infância e da Juventude' }, says('business')).status, 'needs_lawyer');
+});
+test('days only the court closes, and the municipal holiday of a labour court city (acts in prazo-certo/parity/acts)', () => {
+  const at15 = (process, organ, date) => decide({ ...at(process, organ), date }, answer).due;
+  assert.equal(at15(TJSP, '10ª Vara Cível - Campinas', '2027-05-18'), '2027-06-11'); // 28 May, TJSP
+  assert.equal(at15(TRT2, '1ª Vara do Trabalho de Santo André', '2027-03-29'), '2027-04-22'); // 8 April, Santo André
+  assert.equal(at15(TRT2, '1ª Vara do Trabalho de Diadema', '2027-03-29'), '2027-04-20');
 });

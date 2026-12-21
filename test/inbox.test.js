@@ -59,8 +59,8 @@ test('chained edital with both periods in the text shows two candidate dues and 
   assert.equal(d.due, undefined);
   assert.equal(d.edital_days, 20);
   assert.equal(d.response_days, 15);
-  assert.equal(d.candidates.calendar_edital.due, '2027-04-14');
-  assert.equal(d.candidates.business_edital.due, '2027-04-23');
+  assert.equal(d.candidates.calendar_edital.due, '2027-04-15');
+  assert.equal(d.candidates.business_edital.due, '2027-04-26');
   const plain = decide({ ...n, text: notice.text }, { opens_deadline: true, days: 15, counting: 'business', quote: 'no prazo de 15 (quinze) dias' });
   assert.equal(plain.due, '2027-03-24');
   assert.notEqual(d.candidates.calendar_edital.due, plain.due);
