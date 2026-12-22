@@ -17,7 +17,7 @@ an edital period, loses the client's case.
 3. Code decides, the model never dates, and since v7 it no longer chooses between business and calendar days either: the quote must exist in the notice (else refused), a chained period or an order
    without a number of days goes to the lawyer, and only a grounded, plain deadline gets a date from the
    deterministic engine reused from [Prazo Certo](https://github.com/DesignMaster-Solutions/prazo-certo)
-   (CPC business days, CNJ recess 20/12–20/01, holidays; 12/12 parity with an independent calculator).
+   (CPC business days, CNJ recess 20/12–20/01, holidays; 12/12 parity with AdvPlan, a separate calculator our own team works on).
    The local calendar comes from the organ that issued the notice ([src/places.js](src/places.js)); the card names each
    local day that moved the date.
 4. When the notice itself states both the edital length and a single response period, the engine computes
