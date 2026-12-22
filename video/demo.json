@@ -7,40 +7,57 @@
   "out": "prazo-inbox-demo.mp4",
   "scenes": [
     {
-      "title": "Zero guessed dates",
-      "shots": ["shots/inbox-crop.png"],
-      "say": "A lawyer opens twenty real court notices from the Sao Paulo gazette of December seventeenth. This inbox dates none of them. Eight notices have days that start only after the notice period. They show two candidate dues, February twelfth or March twelfth, twenty twenty-seven, and neither is written as the due date."
+      "title": "Real court notices in, proposed due dates out",
+      "say": "A lawyer in Brazil opens dozens of court notices a day, and one wrong day can lose the case. This inbox read seven real ones. Three got a proposed date, with the sentence that sets it. Four went to the lawyer, with the reason.",
+      "clip": "shots/v12-inbox.mp4",
+      "clip_from": 0,
+      "clip_to": 3.9,
+      "clip_y": 170
     },
     {
-      "title": "The quote has to be in the notice",
-      "shots": ["shots/quote-crop.png"],
-      "say": "The model runs on Token Factory, from Nebius, and quotes the sentence that opens the period. Here the days run only after the public notice. If the quote is not in the notice, the card is refused. The model never writes the date."
+      "title": "The model quotes, code decides",
+      "clip": "shots/diagram.mp4",
+      "clip_from": 2,
+      "clip_to": 11,
+      "clip_y": 160,
+      "say": "An open model on Nebius Token Factory finds the number of days and quotes the sentence. Code checks that the quote is in the notice. If it is not there, it is refused. Only a plain deadline reaches the date engine."
     },
     {
-      "title": "Seven of seven dates were wrong",
+      "title": "Why a notice stays with the lawyer",
+      "say": "Here the creditor has five days, but the creditor is the National Treasury, which has its own periods. Below, ten days to answer an appeal that nobody may have filed. Both used to come out as dates.",
+      "clip": "shots/v12-reasons.mp4",
+      "clip_from": 0,
+      "clip_to": 3.9,
+      "clip_y": 170
+    },
+    {
+      "title": "Tested on notices no model had read",
       "lines": [
-        "v0: 7 dated, 7 skipped the edital wait",
-        "now: 0 dated, 0 wrong dates",
-        "14 stay with the lawyer, with the reason"
+        "67 notices, labelled and committed first",
+        "0 deadlines missed, with both models",
+        "Qwen3-30B: 9 of 38 dates wrong",
+        "NVIDIA Nemotron-3-Super: 10 of 40 wrong"
       ],
+      "say": "We labelled sixty-seven notices before any model read them. No deadline was missed. But about one in four of the dates was wrong, with Qwen and with NVIDIA Nemotron. So every date is a proposal, and the card says so."
+    },
+    {
+      "title": "Every mistake became a test",
       "mono_cmd": "npm test",
       "mono_cwd": "..",
-      "mono_grep": ["ℹ tests", "ℹ pass", "ℹ fail"],
-      "say": "On this sample, counting from publication dated seven notices and all seven skipped the wait after the public notice. After the guard, none of the twenty gets an invented date. Nineteen tests cover the quote, the delayed period, and the two candidate dues."
-    },
-    {
-      "title": "Two open models, same guard",
-      "lines": [
-        "Qwen3-30B and NVIDIA Nemotron-3-Super-120B",
-        "Token Factory, same 20 notices",
-        "agree on 19 of 20, 0 wrong dates"
+      "mono_grep": [
+        "ℹ tests",
+        "ℹ pass",
+        "ℹ fail"
       ],
-      "say": "Qwen and NVIDIA Nemotron both ran on Token Factory, from Nebius, against the same twenty notices. After the text guard they agree on nineteen of twenty, and neither dates any of them wrongly."
+      "say": "Every mistake became a guard with a test. The current guards still wait for their own blind round, and no lawyer has reviewed our labels yet."
     },
     {
-      "title": "The lawyer still decides",
-      "shots": ["shots/inbox-crop.png"],
-      "say": "The lawyer still decides the cases whose days start later. This inbox takes court notices in, and writes no invented dates."
+      "title": "When the courts disagree, both dates",
+      "say": "And when two panels of the same high court count differently, the lawyer sees both dates, and chooses. Prazo Inbox.",
+      "clip": "shots/v12-edital.mp4",
+      "clip_from": 0,
+      "clip_to": 3.9,
+      "clip_y": 170
     }
   ]
 }

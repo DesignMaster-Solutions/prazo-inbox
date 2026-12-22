@@ -1,4 +1,4 @@
-# Prazo Inbox — court notices in, due dates out, no guessed dates
+# Prazo Inbox: court notices in, proposed due dates out, each with the sentence that sets it
 
 Entry in progress for the [Nebius AI Builder Hackathon](https://nebiusaibuilderhackathon.devpost.com/) (submission period 18 Dec 2026 – 11 Mar 2027).
 Entrant: Design Master Solutions LLC. License: MIT.
@@ -8,6 +8,8 @@ Entrant: Design Master Solutions LLC. License: MIT.
 A Brazilian lawyer opens dozens of court notices (intimações) a day in the national gazette (DJEN).
 Each one may open a deadline. Counting from the wrong day, or missing that the days only start after
 an edital period, loses the client's case.
+
+**Video, 78 seconds:** https://youtu.be/a3linnSpXEI
 
 ## How it works
 
@@ -181,16 +183,14 @@ both runs instead of reusing v1. Both runs: 16.6k-16.7k tokens for 20 notices.
 
 ## Demo
 
-Video, 85 seconds, the inbox on the same 20 TJSP notices (party names redacted in the notice text):
-https://youtu.be/7OsZLP-lG58
-
-Recorded with v3. With the current guards the same 20 notices give 16-17 to the lawyer and 3 with no deadline.
-The first frame is the result: 0 dated, 14 to the lawyer, and the two candidate dues of a chained edital
-(2027-02-12 or 2027-03-12), neither written as the due date.
+https://youtu.be/a3linnSpXEI (78 seconds, current version, v12). Seven real notices of 18 Dec 2026 in the inbox: three with a proposed date, four with the
+lawyer and the reason. Party names and case numbers are hidden and the notice text is cut to the sentence around the quote; the
+decisions were made on the full text, from the stored Nemotron answers. The seven were picked to show each kind of answer, and v12 was
+written after seeing them: the measure is the blind table above, not the video.
 
 ## Status
 
 19 Dec 2026: pipeline, tests, v1 measurement, v2 chained candidates, v3 text guard measured with Qwen and Nemotron,
 inbox page, demo video, 99 labelled notices from 9 courts, v6 guards.
 21 Dec 2026: v7, local court calendars (TJSP and TRT2 closed days for 2027, by city), counting taken from the notice, score by date. 
-22 Dec 2026: two blind rounds, v9 and v10 guards, 126 labelled notices from 11 courts. Open: a blind round for v10, a video with the current version, lawyer review of the labels, Devpost submission via the LLC representative.
+22 Dec 2026: four blind rounds, v9 to v12 guards, 166 labelled notices from 13 courts, video of the current version. Open: a blind round for v12, lawyer review of the labels, Devpost submission via the LLC representative.
