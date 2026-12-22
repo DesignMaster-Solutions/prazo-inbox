@@ -49,5 +49,21 @@
 {"court": "TRF1", "id": 819882711, "page": 101, "expected": "date", "days": 5, "due": "2027-01-27", "why": "parties check the payment order"},
 {"court": "TRF1", "id": 819908307, "page": 126, "expected": "date", "days": 5, "due": "2027-01-27", "why": "claimant reads the act about the medical exam"},
 {"court": "TRF1", "id": 819930345, "page": 151, "expected": "date", "days": 5, "due": "2027-01-27", "why": "claimant reads the act about the medical exam"},
-{"court": "TRF1", "id": 819960538, "page": 176, "expected": "lawyer", "why": "ruling on a motion, period comes from the law; 10 days is boilerplate"}
+{"court": "TRF1", "id": 819960538, "page": 176, "expected": "lawyer", "why": "ruling on a motion, period comes from the law; 10 days is boilerplate"},
+{"court": "TRF2", "id": 817948352, "page": 1, "expected": "lawyer", "why": "30-day edital, then a period set by law"},
+{"court": "TRF2", "id": 819545139, "page": 36, "expected": "lawyer", "why": "5 days only if the claimant misses the medical exam"},
+{"court": "TRF2", "id": 819767260, "page": 51, "expected": "date", "days": 5, "due": "2027-01-27", "why": "claimants comment on the court accountant's figures"},
+{"court": "TRF2", "id": 820033384, "page": 76, "expected": "date", "days": 5, "due": "2027-01-27", "why": "claimant reads the medical report and answers a settlement offer"},
+{"court": "TRF2", "id": 820138405, "page": 101, "expected": "date", "days": 5, "due": "2027-01-27", "why": "claimant explains the absence from the medical exam"},
+{"court": "TRF2", "id": 820270280, "page": 126, "expected": "date", "days": 5, "due": "2027-01-27", "why": "claimant answers a settlement offer"},
+{"court": "TRF2", "id": 820342692, "page": 151, "expected": "lawyer", "why": "15 days for the defendant, which is the Union; the notice names it only in the text"},
+{"court": "TRF2", "id": 820447939, "page": 176, "expected": "lawyer", "why": "15 days belong to the expert, then 10 for the parties"},
+{"court": "TRF5", "id": 819484895, "page": 1, "expected": "lawyer", "why": "ruling, appeal period comes from the law; 10 days only if someone appeals"},
+{"court": "TRF5", "id": 819621928, "page": 26, "expected": "lawyer", "why": "15 days only once a defence of a certain kind is filed"},
+{"court": "TRF5", "id": 819706060, "page": 51, "expected": "date", "days": 15, "due": "2027-02-12", "why": "claimant files proof of income"},
+{"court": "TRF5", "id": 819728136, "page": 76, "expected": "date", "days": 5, "due": "2027-01-27", "why": "claimant answers a settlement offer"},
+{"court": "TRF5", "id": 819736252, "page": 101, "expected": "date", "days": 15, "due": "2027-02-12", "why": "defendant bank gives the buyer's details"},
+{"court": "TRF5", "id": 819760197, "page": 126, "expected": "date", "days": 10, "due": "2027-02-03", "why": "claimant answers a settlement offer"},
+{"court": "TRF5", "id": 819778300, "page": 151, "expected": "date", "days": 5, "due": "2027-01-27", "why": "claimant comments on the other side's petition"},
+{"court": "TRF5", "id": 819812491, "page": 176, "expected": "lawyer", "why": "10 days counted from the release of the money, on 2 December for one part"}
 ]
