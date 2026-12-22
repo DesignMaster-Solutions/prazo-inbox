@@ -125,3 +125,13 @@ test('days that open only with the answer of the other side get no date', () => 
   const n = { date: '2026-12-18', process: '', text: 'DESPACHO Cite-se o INSS. Com proposta ou manifestação do INSS, vista à parte autora para manifestação, no prazo de 10 (dez) dias. Intime-se.' };
   assert.equal(decide(n, { opens_deadline: true, days: 10, quote: 'vista à parte autora para manifestação, no prazo de 10 (dez) dias' }).status, 'needs_lawyer');
 });
+
+// v12: the three wrong dates of the blind round of v11 (TRF2 and TRF5, 18 Dec), the same with both models
+test('no date when the public body is named only in the text, or when the order waits for an appeal or a defence', () => {
+  const at = (text, days, quote) => decide({ date: '2026-12-18', process: '', text }, { opens_deadline: true, days, quote });
+  const q = 'determino a intimação da parte ré a, no prazo de 15 (quinze) dias, se manifestar sobre os novos documentos';
+  assert.equal(at(`Ação anulatória ajuizada por TREVO LTDA. em face da UNIÃO FEDERAL/FAZENDA NACIONAL, pedindo tutela. Assim, ${q}.`, 15, q).status, 'needs_lawyer');
+  assert.equal(at(`Ação ajuizada por TREVO LTDA. em face da UNIÃO DE EDUCAÇÃO E CULTURA, pedindo tutela. Assim, ${q}.`, 15, q).due, '2027-02-12');
+  assert.equal(at('SENTENÇA. Julgo improcedente. Interposto(s) recurso(s) contra a presente, intime(m)-se o(a)(s) recorrido(a)(s) para oferecer(em) resposta(s), em dez (10) dias.', 10, 'intime(m)-se o(a)(s) recorrido(a)(s) para oferecer(em) resposta(s), em dez (10) dias').status, 'needs_lawyer');
+  assert.equal(at('DECISÃO [...] Apresentada contestação com documentos, intime-se a parte autora para impugnar, no prazo de 15 (quinze) dias.', 15, 'intime-se a parte autora para impugnar, no prazo de 15 (quinze) dias').status, 'needs_lawyer');
+});

@@ -40,3 +40,10 @@ test('counts per status and errors are visible in the header', () => {
 test('the big due-date style applies to the date line only, not to the whole dated card', () => {
   assert.doesNotMatch(renderInbox(rows, { title: 't' }), /[}\s,]\.due\{/);
 });
+
+test('a dated card tells the lawyer to confirm the sentence, with the measured error rate', () => {
+  const html = renderInbox(rows, { title: 't' });
+  const due = html.slice(html.indexOf('P-due'), html.indexOf('P-chain'));
+  assert.match(due, /Proposed date: confirm the highlighted sentence/);
+  assert.ok(!html.slice(html.indexOf('P-chain')).includes('Proposed date'));
+});

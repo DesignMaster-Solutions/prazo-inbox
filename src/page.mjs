@@ -5,7 +5,7 @@ import { decide } from './inbox.mjs';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ORDER = { due: 0, needs_lawyer: 1, refused_ungrounded_quote: 2, no_deadline: 3 };
-const LABEL = { due: 'Due date', needs_lawyer: 'Lawyer decides', refused_ungrounded_quote: 'Refused: quote not in notice', no_deadline: 'No deadline' };
+const LABEL = { due: 'Proposed due date', needs_lawyer: 'Lawyer decides', refused_ungrounded_quote: 'Refused: quote not in notice', no_deadline: 'No deadline' };
 
 function highlight(text, quote) {
   const t = esc(text), q = esc(quote);
@@ -15,10 +15,10 @@ function highlight(text, quote) {
 
 function card(r) {
   const d = r.decision, c = d.candidates;
-  const verdict = d.status === 'due' ? `<p class="due">${esc(d.due)}</p><p>${esc(d.days)} ${esc(d.counting || 'business')} days · ${esc(d.action)}</p>${(d.local_days || []).map((l) => `<p class="why">Not counted, ${esc(l.date)}: ${esc(l.reason)}</p>`).join('')}<p class="why">Other local holidays are not in this calendar: one of them can only move the due date later.</p>`
+  const verdict = d.status === 'due' ? `<p class="due">${esc(d.due)}</p><p>${esc(d.days)} ${esc(d.counting || 'business')} days · ${esc(d.action)}</p><p class="check">Proposed date: confirm the highlighted sentence before it goes to the calendar. On notices never seen before, about 1 in 4 dates was wrong.</p>${(d.local_days || []).map((l) => `<p class="why">Not counted, ${esc(l.date)}: ${esc(l.reason)}</p>`).join('')}<p class="why">Other local holidays are not in this calendar: one of them can only move the due date later.</p>`
     : c ? `<p>Two candidate dues, none written as the due date: <b>${esc(c.calendar_edital.due)}</b> (edital in calendar days) or <b>${esc(c.business_edital.due)}</b> (business days)</p><p class="why">${esc(d.reason)}</p>`
     : d.reason ? `<p class="why">${esc(d.reason)}</p>` : '';
-  return `<article class="${esc(d.status)}"><header><span class="tag">${esc(LABEL[d.status] || d.status)}</span> <b>${esc(r.process)}</b> · ${esc(r.organ)} · ${esc(r.date)}</header>${verdict}<details><summary>Notice text</summary><p>${highlight(r.text, d.quote)}</p></details></article>`;
+  return `<article class="${esc(d.status)}"><header><span class="tag">${esc(LABEL[d.status] || d.status)}</span> <b>${esc(r.process)}</b> · ${esc(r.organ)} · ${esc(r.date)}</header>${verdict}<details${d.status === 'due' ? ' open' : ''}><summary>Notice text</summary><p>${highlight(r.text, d.quote)}</p></details></article>`;
 }
 
 export function renderInbox(rows, { title }) {
@@ -30,7 +30,7 @@ export function renderInbox(rows, { title }) {
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:860px;margin:0 auto;padding:24px;color:#1b1f24;background:#f6f7f9}
 h1{font-size:22px;margin:0}.sum{color:#555;margin:4px 0 20px}article{background:#fff;border-left:6px solid #aab;border-radius:6px;padding:12px 16px;margin:10px 0}
 article.due{border-color:#1f7a3f}article.needs_lawyer{border-color:#c77700}article.refused_ungrounded_quote{border-color:#b3261e}
-.tag{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}p.due{font-size:28px;font-weight:700;margin:6px 0 0}.why{color:#555;font-size:14px}
+.tag{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.04em}p.due{font-size:28px;font-weight:700;margin:6px 0 0}.why{color:#555;font-size:14px}.check{border:1px solid #c77700;border-radius:6px;padding:6px 10px;font-size:14px}
 b{white-space:nowrap}mark{background:#ffe58a}details{font-size:14px;color:#333}</style>
 <h1>${esc(title)}</h1><p class="sum">${summary}</p>${ok.map(card).join('\n')}</html>\n`;
 }

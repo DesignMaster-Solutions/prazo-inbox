@@ -32,32 +32,46 @@ an edital period, loses the client's case.
    always shows the current guard. Notice text is HTML-escaped; the page stays in `out/` (notices carry party names).
 
 ```
-npm test                                   # 49 tests, no network
+npm test                                   # 54 tests, no network
 NEBIUS_API_KEY=... node src/run.mjs TJSP 2026-12-17 20 [nvidia/nemotron-3-super-120b-a12b]
 node src/page.mjs out/TJSP-2026-12-17-<model>.json > out/inbox.html   # the lawyer's inbox, no new model call
 ```
 
-## Measured on 126 labelled notices from 11 courts
+## Measured on 166 labelled notices from 13 courts
 
-**On notices it has never seen, the pipeline still writes wrong dates.** Each round below was labelled and committed
-before any model read it, and scored with the guards already frozen. "Wrong date" compares the due date itself.
+**On notices it has never seen, no deadline was missed, but about 1 in 4 of the dates it wrote was wrong.** Each round below was
+labelled and committed before any model read it, and scored with the guards already frozen. "Wrong date" compares the due date itself.
 
-| blind round, 18 Dec 2026 | guards | model | right | dates right | wrong dates | deadlines missed |
+| blind round, notices of 18 Dec 2026 that name days | guards | model | right | dates right | wrong dates | deadlines missed |
 |---|---|---|---|---|---|---|
-| TJSP + TJDFT, 20 notices that name days | v8 | Qwen3-30B | 15 of 20 | 7 of 8 | **3** | 0 |
+| TJSP + TJDFT, 20 | v8 | Qwen3-30B | 15 of 20 | 7 of 8 | **3** | 0 |
 | | | Nemotron-3-Super | 15 of 20 | 8 of 8 | **4** | 0 |
-| TRT3, 7 notices that name days | v9 | Qwen3-30B | 6 of 7 | 3 of 3 | **1** | 0 |
+| TRT3, 7 | v9 | Qwen3-30B | 6 of 7 | 3 of 3 | **1** | 0 |
 | | | Nemotron-3-Super | 6 of 7 | 3 of 3 | **1** | 0 |
+| TJMG + TRF1 + TRF3, 24 | v10 | Qwen3-30B | 18 of 24 | 11 of 15 | **2** | 0 |
+| | | Nemotron-3-Super | 18 of 24 | 11 of 15 | **2** | 0 |
+| TRF2 + TRF5, 16 | v11 | Qwen3-30B | 12 of 16 | 8 of 9 | **3** | 0 |
+| | | Nemotron-3-Super | 12 of 16 | 8 of 9 | **3** | 0 |
+| **all four, 67** | | Qwen3-30B | 51 | 29 of 35 | **9 of the 38 written** | **0** |
+| | | Nemotron-3-Super | 51 | 30 of 35 | **10 of the 40 written** | **0** |
+
+Every mistake became a guard with a test, and the next set of courts brought a new kind of mistake: the wrong dates did not fall
+to zero. So a date here is a proposal. The card says so, with the error rate, and shows the sentence to confirm.
 
 - **v9: a date needs proof too.** The four v8 mistakes were days given to the INSS, days given to the debtor, days that
   start only after an asset search, and days counted from 2 December. The sentence must now say which party has to act, and the days must run
   from this publication; anything else goes to the lawyer.
-- **v10 (current): an edital never gets a date.** The v9 mistake was a 5-day order served by edital on a party with no known
+- **v10: an edital never gets a date.** The v9 mistake was a 5-day order served by edital on a party with no known
   address. The edital wait was not written in the notice, so no wording guard could see it; the gazette's own notice type does.
-- With v10 all 126 notices, replayed from the stored answers, give 0 wrong dates and 0 missed deadlines with both models,
-  and 26 (Qwen) or 28 (Nemotron) of the 29 labelled dates. **That is not a blind result**: these notices shaped the guards.
-  v10 has had no blind round yet.
-- The 18 Dec sets are small, and the draw skipped courts: TRF4, TRT2, TRT4, TJRJ and TJPR were tried and gave no complete sample.
+- **v11: "the creditor" may be the Treasury.** The two v10 mistakes were 5 days for a creditor that is the National Treasury, which has
+  its own periods, and 10 days that open only when the INSS answers.
+- **v12 (current).** The three v11 mistakes were days for a defendant that is the Union, named only in the body of the text, and two orders
+  that wait for something that may not have happened: an appeal, a defence.
+- With v12 all 166 notices, replayed from the stored answers, give 0 wrong dates and 0 missed deadlines with both models,
+  and 45 (Qwen) or 47 (Nemotron) of the 53 labelled dates. **That is not a blind result**: these notices shaped the guards.
+  v12 has had no blind round yet, and the four rounds above say what to expect from one.
+- The sets are small, and the draw skipped courts: TRF4, TRT1, TRT2, TRT4, TRT15, TJRJ, TJPR and TJSC were tried and gave no complete sample.
+  The 2027 closed days of TJMG, TRF1, TRF2 and TRF5 were not read in an official act.
 
 ## The first 99 notices, 9 courts
 
