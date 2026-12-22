@@ -1,0 +1,22 @@
+[
+{"court": "TJSP", "id": 817515901, "page": 1, "expected": "lawyer", "why": "20-day edital, then 15 days"},
+{"court": "TJSP", "id": 820002341, "page": 21, "expected": "none", "why": "edital only tells third parties of a guardianship; ten days is the gap between publications"},
+{"court": "TJSP", "id": 820319601, "page": 41, "expected": "lawyer", "why": "20-day edital, then 30 days"},
+{"court": "TJSP", "id": 820506089, "page": 61, "expected": "lawyer", "why": "15-day edital, then an appeal period with no number; criminal protective order"},
+{"court": "TJSP", "id": 819488285, "page": 81, "expected": "date", "days": 15, "due": "2027-02-15", "why": "defendant comments on a document"},
+{"court": "TJSP", "id": 819490947, "page": 101, "expected": "date", "days": 15, "due": "2027-02-12", "why": "claimant pays the initial court fees"},
+{"court": "TJSP", "id": 819493786, "page": 121, "expected": "date", "days": 5, "due": "2027-01-27", "why": "creditor moves the case forward"},
+{"court": "TJSP", "id": 819495824, "page": 141, "expected": "date", "days": 15, "due": "2027-02-15", "why": "claimant pays the cancellation fee"},
+{"court": "TJSP", "id": 819504405, "page": 161, "expected": "lawyer", "why": "10 days for the INSS to start the benefit"},
+{"court": "TJSP", "id": 819505587, "page": 181, "expected": "lawyer", "why": "5 days belong to the debtor; the creditor pays a postal fee with no number of days"},
+{"court": "TJDFT", "id": 819486075, "page": 1, "expected": "date", "days": 2, "due": "2027-01-22", "why": "beneficiary collects the payment order and says if anything is still owed"},
+{"court": "TJDFT", "id": 819882507, "page": 21, "expected": "lawyer", "why": "list of a virtual judgment session, 119,884 characters: longer than the model reads"},
+{"court": "TJDFT", "id": 819758081, "page": 41, "expected": "lawyer", "why": "5, 30 and 15 days for two different administrators of the estate"},
+{"court": "TJDFT", "id": 819918725, "page": 61, "expected": "lawyer", "why": "ruling: the 15 days are the appeal already lost, a new appeal period comes from the law"},
+{"court": "TJDFT", "id": 819939007, "page": 81, "expected": "lawyer", "why": "5 days for the creditor only after the court runs an asset search"},
+{"court": "TJDFT", "id": 819953408, "page": 101, "expected": "date", "days": 5, "due": "2027-01-27", "why": "creditor comments on the deposit"},
+{"court": "TJDFT", "id": 820012036, "page": 121, "expected": "lawyer", "why": "10 days counted from 2 December, when the lawyer resigned"},
+{"court": "TJDFT", "id": 820071668, "page": 141, "expected": "lawyer", "why": "judgment on appeal: 60 days are in the contract under dispute"},
+{"court": "TJDFT", "id": 820126883, "page": 161, "expected": "date", "days": 5, "due": "2027-01-27", "why": "appellant files the payslips"},
+{"court": "TJDFT", "id": 820231517, "page": 181, "expected": "date", "days": 15, "due": "2027-02-12", "why": "claimant proves payment of the court fees"}
+]
