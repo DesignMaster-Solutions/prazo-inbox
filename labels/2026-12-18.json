@@ -18,5 +18,12 @@
 {"court": "TJDFT", "id": 820012036, "page": 121, "expected": "lawyer", "why": "10 days counted from 2 December, when the lawyer resigned"},
 {"court": "TJDFT", "id": 820071668, "page": 141, "expected": "lawyer", "why": "judgment on appeal: 60 days are in the contract under dispute"},
 {"court": "TJDFT", "id": 820126883, "page": 161, "expected": "date", "days": 5, "due": "2027-01-27", "why": "appellant files the payslips"},
-{"court": "TJDFT", "id": 820231517, "page": 181, "expected": "date", "days": 15, "due": "2027-02-12", "why": "claimant proves payment of the court fees"}
+{"court": "TJDFT", "id": 820231517, "page": 181, "expected": "date", "days": 15, "due": "2027-02-12", "why": "claimant proves payment of the court fees"},
+{"court": "TRT3", "id": 819656013, "page": 1, "expected": "lawyer", "why": "5 days, but served by edital on a party whose address is unknown, and the edital wait is not stated"},
+{"court": "TRT3", "id": 819655568, "page": 43, "expected": "date", "days": 5, "due": "2027-01-27", "why": "claimant reads a document"},
+{"court": "TRT3", "id": 819694478, "page": 57, "expected": "date", "days": 5, "due": "2027-01-27", "why": "parties download the case file before it is archived"},
+{"court": "TRT3", "id": 819778109, "page": 85, "expected": "lawyer", "why": "5 days to send bank details only if a balance is left and the company is solvent; the 10 days are another court's"},
+{"court": "TRT3", "id": 819822767, "page": 113, "expected": "lawyer", "why": "two periods in a row: 10 days for the calculations, then 8 to answer the other side's"},
+{"court": "TRT3", "id": 819916775, "page": 141, "expected": "date", "days": 10, "due": "2027-02-03", "why": "claimant says how the enforcement goes on"},
+{"court": "TRT3", "id": 819998341, "page": 169, "expected": "lawyer", "why": "ruling, appeal period comes from the law; 90 and 15 days are facts of the case"}
 ]
