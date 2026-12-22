@@ -95,7 +95,7 @@ test('edital with two response periods (pay in 3 or object in 15) stays with the
 });
 
 test('a space before punctuation in the court text does not refuse a faithful quote', () => {
-  const n = { date: '2026-12-17', process: '', text: 'no prazo de 15 dias , que fluirá' };
+  const n = { date: '2026-12-17', process: '', text: 'intime-se a parte autora, no prazo de 15 dias , que fluirá' };
   assert.equal(decide(n, { opens_deadline: true, days: 15, quote: 'no prazo de 15 dias, que fluirá' }).status, 'due');
 });
 

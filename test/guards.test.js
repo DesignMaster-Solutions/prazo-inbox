@@ -26,7 +26,7 @@ test('two different periods in one notice go to the lawyer', () => {
 });
 test('a number of days that is not in the quote is not dated', () => {
   assert.equal(decide(n('Manifeste-se no prazo de 15 (quinze) dias.'), says(5, 'no prazo de 15 (quinze) dias')).status, 'needs_lawyer');
-  assert.equal(decide(n('Concede-se o prazo de cinco dias para juntar carta.'), says(5, 'o prazo de cinco dias')).status, 'due');
+  assert.equal(decide(n('Concede-se ao autor o prazo de cinco dias para juntar carta.'), says(5, 'o prazo de cinco dias')).status, 'due');
 });
 test('"nothing opens" needs proof: rulings, sealed texts and pointers go to the lawyer with the reason', () => {
   const ruling = decide(n('SENTENÇA Diante da satisfação da obrigação, JULGO EXTINTO o cumprimento de sentença.'), nothing);
@@ -72,4 +72,27 @@ test('left over by the third set: bank, "if an appeal is filed", and a court mer
   notDated('Na hipótese de interposição de agravo, intime-se a parte recorrida para contrarrazões no prazo de 15 (quinze) dias.', 15, 'no prazo de 15 (quinze) dias');
   const q = 'Intimar o(a) recorrido(a) para, no prazo de 10 (dez) dias, querendo, apresentar contrarrazões';
   assert.equal(decide(n(`4ª Vara Federal de Juizado Especial Cível e Criminal ATO ORDINATÓRIO ${q}.`), says(10, q)).status, 'due');
+});
+
+// v9, after the first blind run of v8 (18 Dec): a date needs proof of who must act and of when the days start.
+test('no date when the sentence does not say which party must act, or starts the days from something else (4 real notices)', () => {
+  const refuse = (text, days, quote) => {
+    const d = decide({ date: '2026-12-18', process: 'x', text }, { opens_deadline: true, days, starts_after_another_period: false, quote });
+    assert.equal(d.status, 'needs_lawyer', text);
+    assert.equal(d.due, undefined);
+  };
+  refuse('Vistos. Determino providências para ser implementado e comprovado nos autos, no prazo de 10 dias, o beneficio concedido nos termos do acórdão, em favor da parte autora.', 10, 'no prazo de 10 dias');
+  refuse('ATO ORDINATÓRIO Mediante o preparo da taxa de intimação postal, intime-se o(a) executado(a) do bloqueio realizado para as manifestações pertinentes, no prazo de 05 (cinco) dias.', 5, 'no prazo de 05 (cinco) dias.');
+  refuse('Indefiro o pedido. Realizada a pesquisa pelo SNIPER, dê-se vista ao exequente para manifestação, no prazo de 5 (cinco) dias.', 5, 'dê-se vista ao exequente para manifestação, no prazo de 5 (cinco) dias.');
+  refuse('Durante o prazo de 10 (dez) dias, subsequentes ao protocolo de sua petição, o patrono continuará a representar o mandante.', 10, 'Durante o prazo de 10 (dez) dias, subsequentes ao protocolo de sua petição');
+  refuse('Intime-se a parte autora para, no prazo de 10 dias, contados da audiência, juntar documentos.', 10, 'no prazo de 10 dias');
+});
+
+test('a plain order to a named party still gets its date, wherever the quote starts', () => {
+  const date = (text, days, quote) => assert.equal(
+    decide({ date: '2026-12-18', process: 'x', text }, { opens_deadline: true, days, starts_after_another_period: false, quote }).status, 'due', text);
+  date('Ouça-se o (a) credor(a) sobre o depósito efetuado. Silêncio interpretado como anuência. Prazo: 05 dias.', 5, 'Prazo: 05 dias.');
+  date('Evento 93. Fica a parte exequente intimada (a contar da publicação deste no DJEN) para se manifestar no prazo máximo de 05 dias.', 5, 'para se manifestar no prazo máximo de 05 dias.');
+  date('Defiro o pedido e concedo à ré o prazo de 15 (quinze) dias para apresentar o extrato.', 15, 'o prazo de 15 (quinze) dias');
+  date('Fixo prazo de 5 (cinco) dias para que o agravante instrua o recurso.', 5, 'Fixo prazo de 5 (cinco) dias');
 });

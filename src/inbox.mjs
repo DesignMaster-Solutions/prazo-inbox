@@ -109,6 +109,14 @@ function sentenceOf(text, quote) {
   return t.slice(0, at).split(/[.;:]/).pop() + q + t.slice(at + q.length).split(/[.;]/)[0];
 }
 
+// A date needs proof too (v9): an order next to the party it names, with the days running from the publication itself.
+const PARTY = '(?:partes?|autora?s?|ré|réus?|reclamantes?|reclamad[oa]s?|exequentes?|executad[oa]s?|embarga(?:nte|d[oa])s?|requere(?:nte|ntes)|requerid[oa]s?|'
+  + 'benefici[áa]ri[oa]s?|credor(?:a|es|\\(a\\))?|devedor(?:a|es)?|agrava(?:nte|d[oa])s?|apela(?:nte|d[oa])s?|recorr(?:ente|id[oa])s?|impugna(?:nte|d[oa])s?|interessad[oa]s?|v\\. ?s[ªa]|vossa senhoria)';
+const ORDER = '(?:intim\\S*|fica[mr]?|vista|ou[çc]am?-se|providenciem?|conced[eo]\\S*|faculta\\S*|manifestem?(?:-se)?|dever[áa]o?|diga[m]?|esclare[çc]am?|junte[m]?|apresentem?|comprovem?|recolham?|para que)';
+const ADDRESSED = new RegExp(`(?<![\\wà-ú])${ORDER}\\s[^.;:]{0,30}?(?<![\\wà-ú])${PARTY}(?![\\wà-ú])|intim[áa]-l[oa]s?`);
+const OTHER_START = /(?:contad[oa]s?|a partir|a contar|subsequentes)(?: a partir)? (?:d[aeo]s?|a[os]?|à) (?!(?:data d[ae] )?(?:sua |presente |respectiva |efetiva )?(?:publica|intima|ci[êe]ncia))/;
+const AFTER_EVENT = /(?:^|ordin[áa]t[óo]rio|despacho|decis[ãa]o|vistos|[-–])\s*(?:realizad|cumprid|efetuad|juntad|apresentad|recolhid|comprovad|decorrid|findo|transcorrid|certificad|ap[óo]s |com a (?:vinda|juntada|resposta)|vind[oa])|mediante (?:o|a|pr[ée]vi[oa]) (?:preparo|recolhimento|pagamento|comprova)/;
+
 // Why a quoted number of days must not be counted forward for this addressee, or null when it may.
 function undatable(text, a) {
   if (text.length > MAX_TEXT) return 'the notice is longer than what the model read';
@@ -118,6 +126,11 @@ function undatable(text, a) {
   if (/dila[çc][ãa]o d[eo] prazo|prorrog/.test(sentence)) return 'an extension: the notice does not say from which day it runs';
   if (/em caso de|na hip[óo]tese de|ap[óo]s (?:a|o) (?:preclus|tr[âa]nsito)|na sequ[êe]ncia/.test(sentence)) return 'the period depends on an event or a choice of the party';
   if (SOMEONE_ELSE.test(sentence)) return 'the days belong to someone else (public body, expert or employer)';
+  if (OTHER_START.test(sentence)) return 'the days are counted from something other than this publication';
+  if (AFTER_EVENT.test(sentence)) return 'the days start only after another act of the case: check whether it already happened';
+  // a bare "Prazo: 5 dias." takes the party from the text right before it
+  const order = /^prazo\b.{0,30}$/.test(q) ? t.slice(Math.max(0, t.indexOf(q) - 300), t.indexOf(q)) : sentence;
+  if (!ADDRESSED.test(order)) return 'the sentence does not say which party has to act';
   if (CRIMINAL.test(text)) return 'the case looks criminal: calendar days (CPP 798), to be confirmed by the lawyer';
   if (new Set(daysIn(t, '(?:prazo (?:comum |legal |sucessivo )?de|em|por|at[ée])\\s+')).size > 1) return 'the notice sets more than one period';
   // labour notices name the addressee at the end and the roles at the top
