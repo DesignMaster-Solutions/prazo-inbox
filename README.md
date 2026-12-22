@@ -32,12 +32,34 @@ an edital period, loses the client's case.
    always shows the current guard. Notice text is HTML-escaped; the page stays in `out/` (notices carry party names).
 
 ```
-npm test                                   # 46 tests, no network
+npm test                                   # 49 tests, no network
 NEBIUS_API_KEY=... node src/run.mjs TJSP 2026-12-17 20 [nvidia/nemotron-3-super-120b-a12b]
 node src/page.mjs out/TJSP-2026-12-17-<model>.json > out/inbox.html   # the lawyer's inbox, no new model call
 ```
 
-## Measured on 99 labelled notices from 9 courts
+## Measured on 126 labelled notices from 11 courts
+
+**On notices it has never seen, the pipeline still writes wrong dates.** Each round below was labelled and committed
+before any model read it, and scored with the guards already frozen. "Wrong date" compares the due date itself.
+
+| blind round, 18 Dec 2026 | guards | model | right | dates right | wrong dates | deadlines missed |
+|---|---|---|---|---|---|---|
+| TJSP + TJDFT, 20 notices that name days | v8 | Qwen3-30B | 15 of 20 | 7 of 8 | **3** | 0 |
+| | | Nemotron-3-Super | 15 of 20 | 8 of 8 | **4** | 0 |
+| TRT3, 7 notices that name days | v9 | Qwen3-30B | 6 of 7 | 3 of 3 | **1** | 0 |
+| | | Nemotron-3-Super | 6 of 7 | 3 of 3 | **1** | 0 |
+
+- **v9: a date needs proof too.** The four v8 mistakes were days given to the INSS, days given to the debtor, days that
+  start only after an asset search, and days counted from 2 December. The sentence must now say which party has to act, and the days must run
+  from this publication; anything else goes to the lawyer.
+- **v10 (current): an edital never gets a date.** The v9 mistake was a 5-day order served by edital on a party with no known
+  address. The edital wait was not written in the notice, so no wording guard could see it; the gazette's own notice type does.
+- With v10 all 126 notices, replayed from the stored answers, give 0 wrong dates and 0 missed deadlines with both models,
+  and 26 (Qwen) or 28 (Nemotron) of the 29 labelled dates. **That is not a blind result**: these notices shaped the guards.
+  v10 has had no blind round yet.
+- The 18 Dec sets are small, and the draw skipped courts: TRF4, TRT2, TRT4, TJRJ and TJPR were tried and gave no complete sample.
+
+## The first 99 notices, 9 courts
 
 One court and 20 notices were not enough to trust "0 wrong dates", so we labelled three more sets and committed the
 labels before any model read them ([labels/](labels/), 99 notices, labour, federal and state courts, 15-17 Dec 2026).
@@ -66,7 +88,7 @@ What each set taught:
   due dates written by a separate numpy script ([labels/due.py](labels/due.py)), v6 had 2 wrong dates with each model
   where this page used to say 0 and 1. v7 fixes both new ones; the table above still counts by number of days.
 
-| 99 notices, same stored answers, compared by date | v6 | v7 | v8 (current) |
+| 99 notices, same stored answers, compared by date | v6 | v7 | v8 |
 |---|---|---|---|
 | Qwen3-30B, wrong dates | 4 | 2 | **0** |
 | Nemotron-3-Super, wrong dates | 4 | 3 | **1** (the bank order) |
@@ -76,7 +98,7 @@ What each set taught:
   federal court TRF3 were left out of the count: we had not managed to open the act with that court's calendar. It is online
   ([Portaria CATRF3R 59/2026](https://web.trf3.jus.br/atos-normativos/atos-normativos-dir/Conselho%20de%20Administra%C3%A7%C3%A3o/Portarias/2026/Portaria0059.htm)),
   it closes the São Paulo seat on 25 January, and both dates were one business day early with either model. The engine now
-  carries the TRF3 calendar, and all 18 labelled dates are checked against the independent count.
+  carries the TRF3 calendar, and all 18 dates labelled at that point are checked against the independent count.
 
 What v8 changed: on 600 TRF3 notices of 18 Dec, a 15-day period moves from 12 to 15 February in 319 (the Tribunal, the appeal
 panels and the courts of the capital). The 25 January closure of the capital's first-level courts comes from the city holiday, and the
@@ -98,7 +120,7 @@ What v7 changed:
   the due date landed on 18 January, inside the recess; it is 4 March. Now days are business days unless the sentence
   itself says "corridos" (CPC 219); child and youth cases, calendar days by law, go to the lawyer.
 
-The price is lawyer time: 7 of the 20 purely informative notices now sit in the lawyer queue. All 18 labelled dates match the independent
+The price is lawyer time: 8 of the 21 purely informative notices now sit in the lawyer queue. Every date the engine writes on the labelled set matches the independent
 count. Limits: labels were made by the AI coding agent that builds this project and no lawyer has reviewed
 them yet; holidays of other cities are not in the engine, and every dated card says so. A missing holiday can only make
 the date too early, never too late.
@@ -156,4 +178,5 @@ The first frame is the result: 0 dated, 14 to the lawyer, and the two candidate 
 
 19 Dec 2026: pipeline, tests, v1 measurement, v2 chained candidates, v3 text guard measured with Qwen and Nemotron,
 inbox page, demo video, 99 labelled notices from 9 courts, v6 guards.
-21 Dec 2026: v7, local court calendars (TJSP and TRT2 closed days for 2027, by city), counting taken from the notice, score by date. Open: lawyer review of the labels, Devpost submission via the LLC representative.
+21 Dec 2026: v7, local court calendars (TJSP and TRT2 closed days for 2027, by city), counting taken from the notice, score by date. 
+22 Dec 2026: two blind rounds, v9 and v10 guards, 126 labelled notices from 11 courts. Open: a blind round for v10, a video with the current version, lawyer review of the labels, Devpost submission via the LLC representative.

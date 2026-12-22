@@ -96,3 +96,12 @@ test('a plain order to a named party still gets its date, wherever the quote sta
   date('Defiro o pedido e concedo à ré o prazo de 15 (quinze) dias para apresentar o extrato.', 15, 'o prazo de 15 (quinze) dias');
   date('Fixo prazo de 5 (cinco) dias para que o agravante instrua o recurso.', 5, 'Fixo prazo de 5 (cinco) dias');
 });
+
+// v10, after the blind run of v9 (TRT3, 18 Dec)
+test('a notice published as an edital never gets a date: the wait is not always written in it', () => {
+  const text = 'Estando a ré em lugar ignorado, fica INTIMADA para ciência do despacho: Dê-se vista às reclamadas, no prazo de 05 dias.';
+  const a = { opens_deadline: true, days: 5, starts_after_another_period: false, quote: 'Dê-se vista às reclamadas, no prazo de 05 dias.' };
+  const made = { date: '2026-12-18', process: 'x', text };
+  assert.equal(decide({ ...made, kind: 'Intimação' }, a).status, 'due');
+  assert.equal(decide({ ...made, kind: 'Edital' }, a).status, 'needs_lawyer');
+});

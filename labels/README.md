@@ -24,6 +24,12 @@ committed together with them, before any model read it. The 17 Dec set shaped th
 `2026-12-15.json`: TRT3, TJPR and TRF1, 8 each, drawn only among notices that mention days, because that is where a wrong
 date can happen. Labelled after the v5 guards were committed (93ef439) and before any model read it.
 
+## Fourth set, 27 notices that name a number of days
+
+`2026-12-18.json`: TJSP and TJDFT, 10 each, labelled and committed (fe12a3f) before any model read them, with the v8 guards.
+TRT3, 7 more, labelled and committed (589b3ec) after the v9 guards (8cbf3db) and before any model read them.
+Both rounds found wrong dates; the [README](../README.md) has the numbers.
+
 ## Due dates
 
 `due` was added on 21 Dec 2026, after the model runs, by `due.py`: numpy business days with holidays typed by hand, not

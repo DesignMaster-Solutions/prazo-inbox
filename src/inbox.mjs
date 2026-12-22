@@ -150,7 +150,7 @@ export function decide(notice, a) {
   if (!a.quote || !norm(notice.text).includes(norm(a.quote))) return { status: 'refused_ungrounded_quote', quote: a.quote };
   if (a.starts_after_another_period || CHAINED_WORDING.test(notice.text)) return chainedDecision(notice, a, place);
   if (!Number.isInteger(a.days)) return { status: 'needs_lawyer', reason: 'action ordered without a number of days (CPC 218 §3 default 5 days applies only if the judge set none)', action: a.action, quote: a.quote };
-  const why = undatable(notice.text, a);
+  const why = notice.kind === 'Edital' ? 'published as an edital: the days start only after the edital wait, which this notice does not state (CPC 231 IV)' : undatable(notice.text, a);
   if (why) return { status: 'needs_lawyer', reason: why, days: a.days, action: a.action, quote: a.quote };
   if (YOUTH.test(`${notice.organ} ${notice.text}`)) return { status: 'needs_lawyer', reason: 'child and youth case: days are calendar days by law (ECA art. 152 §2), to be confirmed by the lawyer', days: a.days, action: a.action, quote: a.quote };
   // business days unless the notice says otherwise (CPC 219); the model's own flag once put a due date inside the recess
