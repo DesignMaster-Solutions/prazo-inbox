@@ -105,3 +105,23 @@ test('a notice published as an edital never gets a date: the wait is not always 
   assert.equal(decide({ ...made, kind: 'Intimação' }, a).status, 'due');
   assert.equal(decide({ ...made, kind: 'Edital' }, a).status, 'needs_lawyer');
 });
+
+// v11: the two wrong dates of the first blind round of v10 (TRF3, 18 Dec), the same with both models
+test('days given to a creditor that is the National Treasury get no date; the same order to a private creditor does', () => {
+  const order = 'DESPACHO Proceda à transferência do montante. Intime-se a parte exequente, com prazo de 5 dias. No silêncio, ao arquivo.';
+  const a = { opens_deadline: true, days: 5, quote: 'Intime-se a parte exequente, com prazo de 5 dias.' };
+  const at = (who) => decide({ date: '2026-12-18', process: '', text: `EXECUÇÃO FISCAL EXEQUENTE: ${who} EXECUTADO: FULANO DE TAL ${order}` }, a);
+  assert.equal(at('UNIAO FEDERAL - FAZENDA NACIONAL').status, 'needs_lawyer');
+  assert.equal(at('MUNICÍPIO DE CAMPINAS').status, 'needs_lawyer');
+  assert.equal(at('PADARIA MODELO LTDA').due, '2027-01-27');
+});
+
+test('the public body on the other side does not take the date from the private claimant', () => {
+  const n = { date: '2026-12-18', process: '', text: 'AUTOR: FULANA DE TAL REU: INSTITUTO NACIONAL DO SEGURO SOCIAL - INSS Intime-se a parte autora para se manifestar sobre a defesa do réu, no prazo de 5 dias.' };
+  assert.equal(decide(n, { opens_deadline: true, days: 5, quote: 'Intime-se a parte autora para se manifestar sobre a defesa do réu, no prazo de 5 dias.' }).due, '2027-01-27');
+});
+
+test('days that open only with the answer of the other side get no date', () => {
+  const n = { date: '2026-12-18', process: '', text: 'DESPACHO Cite-se o INSS. Com proposta ou manifestação do INSS, vista à parte autora para manifestação, no prazo de 10 (dez) dias. Intime-se.' };
+  assert.equal(decide(n, { opens_deadline: true, days: 10, quote: 'vista à parte autora para manifestação, no prazo de 10 (dez) dias' }).status, 'needs_lawyer');
+});

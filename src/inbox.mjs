@@ -115,7 +115,12 @@ const PARTY = '(?:partes?|autora?s?|ré|réus?|reclamantes?|reclamad[oa]s?|exequ
 const ORDER = '(?:intim\\S*|fica[mr]?|vista|ou[çc]am?-se|providenciem?|conced[eo]\\S*|faculta\\S*|manifestem?(?:-se)?|dever[áa]o?|diga[m]?|esclare[çc]am?|junte[m]?|apresentem?|comprovem?|recolham?|para que)';
 const ADDRESSED = new RegExp(`(?<![\\wà-ú])${ORDER}\\s[^.;:]{0,30}?(?<![\\wà-ú])${PARTY}(?![\\wà-ú])|intim[áa]-l[oa]s?`);
 const OTHER_START = /(?:contad[oa]s?|a partir|a contar|subsequentes)(?: a partir)? (?:d[aeo]s?|a[os]?|à) (?!(?:data d[ae] )?(?:sua |presente |respectiva |efetiva )?(?:publica|intima|ci[êe]ncia))/;
-const AFTER_EVENT = /(?:^|ordin[áa]t[óo]rio|despacho|decis[ãa]o|vistos|[-–])\s*(?:realizad|cumprid|efetuad|juntad|apresentad|recolhid|comprovad|decorrid|findo|transcorrid|certificad|ap[óo]s |com a (?:vinda|juntada|resposta)|vind[oa])|mediante (?:o|a|pr[ée]vi[oa]) (?:preparo|recolhimento|pagamento|comprova)/;
+const AFTER_EVENT = /(?:^|ordin[áa]t[óo]rio|despacho|decis[ãa]o|vistos|[-–])\s*(?:realizad|cumprid|efetuad|juntad|apresentad|recolhid|comprovad|decorrid|findo|transcorrid|certificad|ap[óo]s |com (?:a |o )?(?:vinda|juntada|resposta|proposta|manifesta[çc][ãa]o|contesta[çc][ãa]o|laudo|c[áa]lculos?|cumprimento|decurso)|vind[oa])|mediante (?:o|a|pr[ée]vi[oa]) (?:preparo|recolhimento|pagamento|comprova)/;
+
+// A public body has its own periods and is notified through its own portal (CPC 183): "a parte exequente" may be the Treasury (v11).
+const PUBLIC_ROLE = /(?<![\wà-ú])(exequente|executad[oa]|autora?|r[ée]u?|requerente|requerid[oa]|embargante|embargad[oa]|apelante|apelad[oa]|agravante|agravad[oa]|recorrente|recorrid[oa])(?:\([as]\))* ?: ?(?:uni[ãa]o|fazenda|instituto nacional|inss|munic[íi]pio|estado d|minist[ée]rio)/g;
+const isPublicRole = (t, addressed) => [...t.matchAll(PUBLIC_ROLE)].some(([, role]) =>
+  /^r[ée]u?$/.test(role) ? /(?<![\wà-ú])r[ée]u?s?(?![\wà-ú])/.test(addressed) : addressed.includes(role.replace(/[oa]$/, '')));
 
 // Why a quoted number of days must not be counted forward for this addressee, or null when it may.
 function undatable(text, a) {
@@ -130,7 +135,10 @@ function undatable(text, a) {
   if (AFTER_EVENT.test(sentence)) return 'the days start only after another act of the case: check whether it already happened';
   // a bare "Prazo: 5 dias." takes the party from the text right before it
   const order = /^prazo\b.{0,30}$/.test(q) ? t.slice(Math.max(0, t.indexOf(q) - 300), t.indexOf(q)) : sentence;
-  if (!ADDRESSED.test(order)) return 'the sentence does not say which party has to act';
+  const m = order.match(ADDRESSED);
+  if (!m) return 'the sentence does not say which party has to act';
+  const addressed = m[0] + (/partes?$/.test(m[0]) ? order.slice(m.index + m[0].length).match(/^ [\wà-ú]+/)?.[0] ?? '' : ''); // 'a parte' + 'exequente'
+  if (isPublicRole(t, addressed)) return 'the party that has to act is a public body, with its own periods (CPC 183)';
   if (CRIMINAL.test(text)) return 'the case looks criminal: calendar days (CPP 798), to be confirmed by the lawyer';
   if (new Set(daysIn(t, '(?:prazo (?:comum |legal |sucessivo )?de|em|por|at[ée])\\s+')).size > 1) return 'the notice sets more than one period';
   // labour notices name the addressee at the end and the roles at the top
