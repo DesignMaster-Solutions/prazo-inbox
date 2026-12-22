@@ -8,8 +8,8 @@ import numpy as np
 CLOSED = ["2026-12-25", "2027-01-01", "2027-02-08", "2027-02-09", "2027-03-26"]
 RECESS = [str(d) for d in np.arange("2026-12-20", "2027-01-21", dtype="datetime64[D]")]
 # offices in the capital: 11ª Vara do Trabalho (Zona Sul), a TRF3 judge's office on Avenida Paulista, the 15ª Turma Recursal,
-# the small-claims court of Santo Amaro and the Foro Central
-CITY_SP = {818227409, 818504351, 818608772, 819488285, 819495824}
+# the small-claims court of Santo Amaro, the Foro Central and the federal small-claims court on Avenida Paulista
+CITY_SP = {818227409, 818504351, 818608772, 819488285, 819495824, 819487204}
 DAY = np.timedelta64(1, "D")
 
 def due(made, days, court, ident):

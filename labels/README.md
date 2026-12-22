@@ -24,11 +24,13 @@ committed together with them, before any model read it. The 17 Dec set shaped th
 `2026-12-15.json`: TRT3, TJPR and TRF1, 8 each, drawn only among notices that mention days, because that is where a wrong
 date can happen. Labelled after the v5 guards were committed (93ef439) and before any model read it.
 
-## Fourth set, 27 notices that name a number of days
+## Fourth set, 51 notices that name a number of days
 
 `2026-12-18.json`: TJSP and TJDFT, 10 each, labelled and committed (fe12a3f) before any model read them, with the v8 guards.
 TRT3, 7 more, labelled and committed (589b3ec) after the v9 guards (8cbf3db) and before any model read them.
-Both rounds found wrong dates; the [README](../README.md) has the numbers.
+TJMG, TRF1 and TRF3, 8 each, labelled and committed after the v10 guards (0cb2264) and before any model read them. The closed days of
+TJMG and TRF1 for 2027 were not read in an official act: those due dates use national holidays and the recess only.
+The first two rounds found wrong dates; the [README](../README.md) has the numbers.
 
 ## Due dates
 
